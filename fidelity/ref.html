@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390">
+<title>Prototype reference</title>
+<style>
+@font-face{font-family:'Manrope';font-weight:400;src:url(/__fonts/Manrope_400Regular.ttf)}
+@font-face{font-family:'Manrope';font-weight:500;src:url(/__fonts/Manrope_500Medium.ttf)}
+@font-face{font-family:'Manrope';font-weight:600;src:url(/__fonts/Manrope_600SemiBold.ttf)}
+@font-face{font-family:'Manrope';font-weight:700;src:url(/__fonts/Manrope_700Bold.ttf)}
+@font-face{font-family:'Manrope';font-weight:800;src:url(/__fonts/Manrope_800ExtraBold.ttf)}
+@font-face{font-family:'Instrument Serif';font-style:normal;src:url(/__fonts/InstrumentSerif_400Regular.ttf)}
+@font-face{font-family:'Instrument Serif';font-style:italic;src:url(/__fonts/InstrumentSerif_400Regular_Italic.ttf)}
+html,body{margin:0;padding:0}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// Minimal renderer for the design canvas boards (.dc.html): runs the board's
+// own logic class and expands {{holes}}, <sc-for> and <sc-if> exactly as drawn.
+const SVG = 'http://www.w3.org/2000/svg';
+function ev(expr, scope) {
+  try { return Function(...Object.keys(scope), 'return (' + expr + ');')(...Object.values(scope)); } catch (e) { return undefined; }
+}
+const HOLE = /\{\{([\s\S]+?)\}\}/g;
+function interp(str, scope) { return str.replace(HOLE, (_, e) => { const v = ev(e, scope); return v == null ? '' : String(v); }); }
+function renderNode(node, scope, parent) {
+  if (node.nodeType === 3) { parent.appendChild(document.createTextNode(interp(node.nodeValue, scope))); return; }
+  if (node.nodeType !== 1) return;
+  const tag = node.localName;
+  if (tag === 'sc-for') {
+    const list = ev(node.getAttribute('list').replace(/^\{\{|\}\}$/g, ''), scope) || [];
+    const as = node.getAttribute('as');
+    for (const item of list) for (const c of node.childNodes) renderNode(c, { ...scope, [as]: item }, parent);
+    return;
+  }
+  if (tag === 'sc-if') {
+    if (!node.getAttribute('value').trim().startsWith('{{')) return; // board typo ({x} instead of {{x}}): treat as hidden
+    if (ev(node.getAttribute('value').replace(/^\{\{|\}\}$/g, ''), scope)) for (const c of node.childNodes) renderNode(c, scope, parent);
+    return;
+  }
+  const el = node.namespaceURI === SVG ? document.createElementNS(SVG, tag) : document.createElement(tag);
+  for (const a of node.attributes) {
+    if (a.name.startsWith('hint-')) continue;
+    const full = /^\{\{([\s\S]+)\}\}$/.exec(a.value.trim());
+    if (full) {
+      const v = ev(full[1], scope);
+      if (a.name === 'style' && v && typeof v === 'object') Object.assign(el.style, v);
+      else if (a.name.startsWith('on') && typeof v === 'function') el.addEventListener(a.name.slice(2).toLowerCase(), v);
+      else if (v != null) el.setAttribute(a.name, String(v));
+    } else el.setAttribute(a.name, a.value.includes('{{') ? interp(a.value, scope) : a.value);
+  }
+  for (const c of node.childNodes) renderNode(c, scope, el);
+  parent.appendChild(el);
+}
+(async () => {
+  const q = new URLSearchParams(location.search);
+  const html = await (await fetch('/__proto/' + q.get('board'))).text();
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const helmet = doc.querySelector('helmet');
+  helmet.querySelectorAll('style').forEach((s) => document.head.appendChild(s.cloneNode(true)));
+  helmet.remove();
+  const tpl = doc.querySelector('x-dc');
+  const script = doc.querySelector('script[data-dc-script]');
+  const defs = JSON.parse(script.getAttribute('data-props') || '{}');
+  const props = {};
+  for (const [k, v] of Object.entries(defs)) if (k !== '$preview' && v && 'default' in v) props[k] = v.default;
+  let draw;
+  class DCLogic {
+    constructor(p) { this.props = p || {}; this.state = {}; }
+    setState(u) { this.state = { ...this.state, ...(typeof u === 'function' ? u(this.state) : u) }; draw(); }
+  }
+  const Component = Function('DCLogic', script.textContent + '\nreturn Component;')(DCLogic);
+  const comp = new Component(props);
+  const root = document.getElementById('root');
+  draw = () => { const vals = comp.renderVals(); root.innerHTML = ''; for (const n of tpl.childNodes) renderNode(n, vals, root); };
+  draw();
+  await document.fonts.ready;
+  document.body.dataset.ready = '1';
+})();
+</script>
+</body>
+</html>

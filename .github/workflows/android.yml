@@ -1,0 +1,67 @@
+# Builds an Android test app (APK) in the cloud on every push to main.
+# The finished Bloom.apk (or the error log) is published to the "builds" branch.
+name: Android test build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-build
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Unit tests
+        run: npx jest --ci
+
+      - name: Generate the Android project
+        run: npx expo prebuild --platform android --no-install
+        env:
+          CI: 1
+          EXPO_NO_TELEMETRY: 1
+
+      - name: Build the APK
+        shell: bash
+        working-directory: android
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a --no-daemon 2>&1 | tee ../build.log
+
+      - name: Publish to the builds branch
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/Bloom.apk 2>/dev/null || true
+          (tail -n 400 build.log 2>/dev/null || echo "no build log") > out/build-log.txt
+          echo "${{ job.status }} $(date -u +%FT%TZ) ${{ github.sha }}" > out/STATUS.txt
+          cd out
+          git init -q -b builds
+          git config user.name "bloom-ci"
+          git config user.email "bloom-ci@users.noreply.github.com"
+          git add -A
+          git commit -qm "Android build for ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" builds
