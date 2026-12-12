@@ -1,7 +1,8 @@
 // Profile (+ delete sheet), Reminders, Export: match boards Profile, ProfileDelete,
 // Reminders, Export (+ Dark).
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/ui/Text';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
 import Animated, { Easing, FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -323,14 +324,14 @@ const st = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   hero: { marginTop: 16, marginHorizontal: 16, borderRadius: 28, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   ava: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
-  row: { height: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mini: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  seg: { flex: 1, height: 44, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  seg: { flex: 1, minHeight: 44, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingTop: 12, paddingHorizontal: 24, paddingBottom: 34, alignItems: 'center', gap: 14 },
-  hold: { alignSelf: 'stretch', height: 58, borderRadius: 29, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
-  keep: { alignSelf: 'stretch', height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
+  hold: { alignSelf: 'stretch', minHeight: 58, borderRadius: 29, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  keep: { alignSelf: 'stretch', minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   preview: { marginTop: 16, marginHorizontal: 16, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   rem: { borderWidth: 1, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   icon44: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  cta: { height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  cta: { minHeight: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
 });

@@ -1,7 +1,8 @@
 // Today: matches prototype boards Main / MainPeriod / MainFollicular /
 // MainOvulation / MainFocus / MainNew / MainDark.
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/ui/Text';
 import Svg, { Circle } from 'react-native-svg';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -321,20 +322,20 @@ const st = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 3, alignItems: 'center', height: 18 },
   seg: { flex: 1, height: 8, borderRadius: 4, transformOrigin: 'bottom' },
   segToday: { flex: 1, height: 18, borderRadius: 5, transformOrigin: 'bottom' },
-  logBtn: { alignSelf: 'flex-start', height: 40, paddingLeft: 12, paddingRight: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  logBtn: { alignSelf: 'flex-start', minHeight: 40, paddingLeft: 12, paddingRight: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
   card: { marginTop: 12, marginHorizontal: 16, borderWidth: 1, borderRadius: 28 },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   serif26: { fontFamily: F.serif, fontSize: 26, lineHeight: 26 },
-  gotIt: { height: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  gotIt: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   num: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  moodRow: { height: 56, paddingLeft: 16, paddingRight: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  moodRow: { minHeight: 56, paddingLeft: 16, paddingRight: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   moodBtn: { width: 42, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   skinDeco: { position: 'absolute', right: -36, top: -36, width: 130, height: 130, borderRadius: 65 },
   iconCircle30: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
   iconCircle34: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   chip: { fontSize: 12, fontFamily: F[800], paddingVertical: 7, paddingHorizontal: 11, borderRadius: 12, overflow: 'hidden' },
   secHead: { paddingTop: 22, paddingHorizontal: 24, paddingBottom: 10, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  rit: { height: 128, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 16, justifyContent: 'space-between' },
+  rit: { minHeight: 128, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 16, justifyContent: 'space-between' },
   mini: { borderRadius: 26, paddingVertical: 14, paddingHorizontal: 16, gap: 12 },
   track: { height: 8, borderRadius: 4, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4 },
@@ -343,5 +344,5 @@ const st = StyleSheet.create({
   tag: { fontSize: 11, fontFamily: F[800], paddingVertical: 4, paddingHorizontal: 8, borderRadius: 9, overflow: 'hidden' },
   ins: { marginTop: 12, marginHorizontal: 16, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   suggest: { marginTop: 12, marginHorizontal: 16, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: 26, padding: 16, gap: 10 },
-  sugChip: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1 },
+  sugChip: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: 20, borderWidth: 1 },
 });

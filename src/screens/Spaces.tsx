@@ -1,6 +1,7 @@
 // Spaces, NavEdit, MoreSheet, Habits, Todos: match boards (+ Dark).
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/ui/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
@@ -132,7 +133,7 @@ export function NavEdit() {
   return (
     <Page>
       <Header title="Bottom bar" back="/spaces" label="Back to spaces" right={
-        <Tap accessibilityRole="button" onPress={() => dispatch({ type: 'resetOrder' })} style={{ height: 44, justifyContent: 'center' }}>
+        <Tap accessibilityRole="button" onPress={() => dispatch({ type: 'resetOrder' })} style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text style={{ fontSize: 13, fontFamily: F[800], color: t.ink, textDecorationLine: 'underline' }}>Reset</Text>
         </Tap>} />
       <Rise delay={50} style={{ paddingTop: 14, paddingHorizontal: 24, gap: 6 }}>
@@ -328,7 +329,7 @@ export function Todos() {
         <TabHeader title="To-dos" />
         <Rise delay={50} style={[st.input, { backgroundColor: t.card, borderColor: t.line }]}>
           <TextInput value={draft} onChangeText={setDraft} onSubmitEditing={add} returnKeyType="done" placeholder="Add a task…" placeholderTextColor={t.muted} accessibilityLabel="New task" maxLength={80}
-            style={{ flex: 1, height: 44, fontSize: 15, fontFamily: F[600], color: t.ink }} />
+            style={{ flex: 1, minHeight: 44, fontSize: 15, fontFamily: F[600], color: t.ink }} />
           <Tap accessibilityRole="button" accessibilityLabel="Add task" onPress={add} style={[st.addBtn, { backgroundColor: t.action }]}><Icon name="plus" size={18} color={t.plusOnAction} width={2.4} /></Tap>
         </Rise>
         <Rise delay={100} style={[st.tip, { backgroundColor: t.tintFoll }]}>
@@ -373,7 +374,7 @@ function NameSheet({ title, placeholder, onClose, onAdd }: { title: string; plac
         <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
         <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 33.6, color: t.ink }}>New <Text style={{ fontFamily: F.serifItalic }}>{title}</Text></Text>
         <TextInput value={name} onChangeText={setName} placeholder={placeholder} placeholderTextColor={t.muted} autoFocus accessibilityLabel={`${title} name`} maxLength={40}
-          style={{ height: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
+          style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
         <Cta label="Add" arrow={false} disabled={!name.trim()} onPress={() => onAdd(name.trim())} />
       </Animated.View>
     </>
@@ -382,7 +383,7 @@ function NameSheet({ title, placeholder, onClose, onAdd }: { title: string; plac
 
 const st = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  mini: { height: 58, borderWidth: 1, borderRadius: 32, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 6 },
+  mini: { minHeight: 58, borderWidth: 1, borderRadius: 32, flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingHorizontal: 6 },
   slot: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   barCard: { marginTop: 14, marginHorizontal: 16, borderRadius: 24, paddingTop: 12, paddingHorizontal: 12, paddingBottom: 14, gap: 10 },
   space: { flexBasis: 150, flexGrow: 1, height: 86, borderRadius: 20, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 12, justifyContent: 'space-between', alignItems: 'flex-start' },
@@ -391,23 +392,23 @@ const st = StyleSheet.create({
   c36: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   c40: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   c42: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
-  soon: { flexShrink: 0, height: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  soon: { flexShrink: 0, minHeight: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
   list: { marginTop: 16, marginHorizontal: 16, borderWidth: 1, borderRadius: 24, paddingTop: 4, paddingBottom: 4, paddingLeft: 14, paddingRight: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, height: 50 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 50 },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingTop: 12, paddingHorizontal: 16, gap: 14 },
-  moreTile: { flexBasis: 100, flexGrow: 1, maxWidth: '32%', height: 96, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 8 },
-  editRow: { height: 54, borderRadius: 27, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
+  moreTile: { flexBasis: 100, flexGrow: 1, maxWidth: '32%', minHeight: 96, borderRadius: 22, alignItems: 'center', justifyContent: 'center', gap: 8 },
+  editRow: { minHeight: 54, borderRadius: 27, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18 },
   gentle: { marginTop: 14, marginHorizontal: 16, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   prog: { marginTop: 12, marginHorizontal: 16, borderWidth: 1, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16, gap: 10 },
   habit: { minHeight: 64, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingRight: 10, paddingLeft: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  count: { height: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
+  count: { minHeight: 44, paddingHorizontal: 12, borderRadius: 22, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 4 },
   hbox: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  input: { marginTop: 14, marginHorizontal: 16, height: 54, borderWidth: 1, borderRadius: 27, paddingLeft: 18, paddingRight: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  input: { marginTop: 14, marginHorizontal: 16, minHeight: 54, borderWidth: 1, borderRadius: 27, paddingLeft: 18, paddingRight: 5, flexDirection: 'row', alignItems: 'center', gap: 8 },
   addBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   tip: { marginTop: 12, marginHorizontal: 16, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 12 },
   tabs: { marginTop: 12, marginHorizontal: 16, borderWidth: 1, borderRadius: 22, padding: 4, flexDirection: 'row', gap: 4 },
-  tab: { flex: 1, height: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, minHeight: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   task: { minHeight: 60, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   tbox: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   tag: { flexShrink: 0, fontSize: 11, fontFamily: F[800], paddingVertical: 5, paddingHorizontal: 9, borderRadius: 10, overflow: 'hidden' },

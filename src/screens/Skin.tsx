@@ -1,6 +1,7 @@
 // Skin pillar: matches boards Skin, SkinDiary, SkinPattern, Shelf, AvatarEdit (+ Dark).
 import React, { useState } from 'react';
-import { Image, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/ui/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
@@ -266,7 +267,7 @@ export function SkinPattern() {
           <Text style={{ fontSize: 17, fontFamily: F[800], lineHeight: 22.95, color: t.dark ? t.onTintPeriod : '#4A1028' }}>Log {Math.max(0, 14 - p.logs)} more days to see when your skin changes.</Text>
         )}
         <Text style={{ fontSize: 11, fontFamily: F[800], letterSpacing: 0.88, textTransform: 'uppercase', color: t.onTintPeriod }}>Breakouts by cycle day</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, height: 72, marginTop: -4 }} accessibilityLabel={p.peak ? `Breakouts by cycle day, highest on days ${p.peak[0]} to ${p.peak[1]}` : 'Not enough logs yet'}>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, minHeight: 72, marginTop: -4 }} accessibilityLabel={p.peak ? `Breakouts by cycle day, highest on days ${p.peak[0]} to ${p.peak[1]}` : 'Not enough logs yet'}>
           {p.bars.map((v, i) => {
             const d = i + 1, hi = !!p.peak && d >= p.peak[0] && d <= p.peak[1];
             return <BarSeg key={d} index={i} pulse={false} dim={hi ? 1 : 0.4} style={{ flex: 1, height: Math.max(6, 6 + v * 66), borderRadius: 3, transformOrigin: 'bottom', backgroundColor: hi ? '#C93A6E' : t.phase[phaseForDay(d, L, pl)] }} />;
@@ -378,7 +379,7 @@ function AddSheet({ scan, onClose, onAdd }: { scan: boolean; onClose: () => void
         <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 33.6, color: t.ink }}>Add a <Text style={{ fontFamily: F.serifItalic }}>product</Text></Text>
         {scan && <Text style={{ fontSize: 13, fontFamily: F[700], color: t.onTintLut, backgroundColor: t.panel, padding: 12, borderRadius: 16, overflow: 'hidden' }}>Barcode scanning is coming soon. Type the name for now.</Text>}
         <TextInput value={name} onChangeText={setName} placeholder="e.g. Vitamin C serum" placeholderTextColor={t.muted} autoFocus accessibilityLabel="Product name" maxLength={40}
-          style={{ height: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
+          style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
         <View style={[st.tabs, { marginTop: 0, marginHorizontal: 0, backgroundColor: t.card, borderColor: t.line }]}>
           {([['am', 'Morning'], ['pm', 'Night'], ['both', 'Both']] as const).map(([k, l]) => (
             <Tap key={k} accessibilityRole="radio" accessibilityState={{ checked: when === k }} onPress={() => setWhen(k)} style={[st.tab, when === k && { backgroundColor: t.action }]}>
@@ -420,9 +421,9 @@ const st = StyleSheet.create({
   ic38: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   step: { minHeight: 64, borderWidth: 1, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   box: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  rate: { flex: 1, height: 66, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  rate: { flex: 1, minHeight: 66, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 6 },
   faceCard: { marginTop: 14, marginHorizontal: 16, borderWidth: 1, borderRadius: 24, padding: 14, flexDirection: 'row', gap: 14, alignItems: 'center' },
-  pill: { height: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  pill: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   photo: { marginTop: 14, marginHorizontal: 16, minHeight: 64, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   thumb: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0, overflow: 'hidden' },
   okRing: { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center' },
@@ -430,9 +431,9 @@ const st = StyleSheet.create({
   patCard: { marginTop: 14, marginHorizontal: 16, borderRadius: 28, padding: 16, gap: 12 },
   ins: { borderWidth: 1, borderRadius: 22, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   share: { marginTop: 12, marginHorizontal: 16, borderRadius: 22, borderWidth: 1, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  btn: { flex: 1, height: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  btn: { flex: 1, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   tabs: { marginTop: 12, marginHorizontal: 16, borderWidth: 1, borderRadius: 22, padding: 4, flexDirection: 'row', gap: 4 },
-  tab: { flex: 1, height: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  tab: { flex: 1, minHeight: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   prod: { minHeight: 64, borderWidth: 1, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   jar: { width: 30, height: 42, borderRadius: 9, marginTop: 6, flexShrink: 0 },
   cap: { position: 'absolute', left: 7, top: -7, width: 16, height: 9, borderRadius: 3 },

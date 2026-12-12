@@ -1,6 +1,7 @@
 // Workouts, Player, Food, Insights: match boards Move, Player, Eat, Insights, InsightsEmpty (+ Dark).
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/ui/Text';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -133,7 +134,7 @@ export function Player() {
   if (done) {
     return (
       <View style={{ flex: 1, backgroundColor: t.bg }}>
-        <View style={{ paddingTop: top, paddingHorizontal: 20 }}><View style={{ height: 44 }} /></View>
+        <View style={{ paddingTop: top, paddingHorizontal: 20 }}><View style={{ minHeight: 44 }} /></View>
         <View style={{ alignItems: 'center', paddingTop: 60, paddingHorizontal: 28, gap: 14 }}>
           <Breathe>
             <Svg width={200} height={200} viewBox="0 0 200 200" accessibilityLabel="A bloom of circles, celebrating">
@@ -340,11 +341,11 @@ const st = StyleSheet.create({
   chip: { alignSelf: 'flex-start', fontSize: 12, fontFamily: F[800], paddingVertical: 7, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden' },
   stat: { flex: 1, borderRadius: 18, paddingVertical: 10, paddingHorizontal: 12, gap: 2 },
   why: { marginTop: 14, marginHorizontal: 16, borderRadius: 22, paddingVertical: 14, paddingHorizontal: 16, gap: 4 },
-  move: { flexDirection: 'row', alignItems: 'center', gap: 14, height: 48, borderBottomWidth: 1 },
+  move: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48, borderBottomWidth: 1 },
   num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   actions: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 10 },
-  swap: { height: 58, paddingHorizontal: 20, borderRadius: 29, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 0 },
-  start: { flexGrow: 1, height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  swap: { minHeight: 58, paddingHorizontal: 20, borderRadius: 29, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 0 },
+  start: { flexGrow: 1, minHeight: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   next: { marginTop: 22, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   controls: { position: 'absolute', left: 0, right: 0, bottom: 40, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 22 },
   ctrl: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
@@ -352,7 +353,7 @@ const st = StyleSheet.create({
   pick: { minHeight: 64, borderWidth: 1, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   box: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   empty: { marginTop: 18, marginHorizontal: 16, borderWidth: 1, borderRadius: 32, paddingVertical: 28, paddingHorizontal: 22, alignItems: 'center', gap: 14 },
-  logBtn: { height: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  logBtn: { minHeight: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   statBig: { flex: 1, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16, gap: 4 },
   cyc: { marginTop: 10, marginHorizontal: 16, borderWidth: 1, borderRadius: 28, padding: 16, gap: 10 },
   pattern: { marginTop: 10, marginHorizontal: 16, borderRadius: 28, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },

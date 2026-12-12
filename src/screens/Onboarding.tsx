@@ -1,6 +1,7 @@
 // Onboarding: matches boards Welcome, Goals, Avatar, Body, Setup, Privacy, Policy, Paywall (+ Dark).
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/ui/Text';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
@@ -304,7 +305,7 @@ export function Setup() {
         <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>
           Selected: <Text style={{ color: t.ink, fontFamily: F[800] }}>{sp ? `${WEEKDAYS[sp.wd].slice(0, 3)}, ${sp.d} ${MONTHS[sp.m].slice(0, 3)}` : 'not yet'}</Text>
         </Text>
-        <Tap accessibilityRole="button" onPress={flip} style={{ height: 44, justifyContent: 'center' }}>
+        <Tap accessibilityRole="button" onPress={flip} style={{ minHeight: 44, justifyContent: 'center' }}>
           <Text style={{ fontSize: 13, fontFamily: F[800], color: t.ink, textDecorationLine: 'underline' }}>{earlier ? 'Recent dates' : 'Earlier dates'}</Text>
         </Tap>
       </Rise>
@@ -324,7 +325,7 @@ export function Setup() {
         <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted, lineHeight: 18.2 }}>Not sure? Keep 28. We learn your real rhythm as you log.</Text>
       </Rise>
       <Rise delay={250}>
-        <Tap accessibilityRole="switch" accessibilityState={{ checked: s.irregular }} onPress={() => dispatch({ type: 'patch', patch: { irregular: !s.irregular } })} style={[st.toggleRow, { backgroundColor: t.tintLut, height: 60 }]}>
+        <Tap accessibilityRole="switch" accessibilityState={{ checked: s.irregular }} onPress={() => dispatch({ type: 'patch', patch: { irregular: !s.irregular } })} style={[st.toggleRow, { backgroundColor: t.tintLut, minHeight: 60 }]}>
           <Text style={{ fontSize: 15, fontFamily: F[700], color: t.onTintLut }}>My cycle is irregular</Text>
           <Switch on={s.irregular} trackOff={t.card} trackOn={t.action} knobOff={t.knobOff} knobOn={t.accent} />
         </Tap>
@@ -377,7 +378,7 @@ export function Privacy() {
       </Rise>
       <Rise delay={200}>
         <Tap accessibilityRole="switch" accessibilityState={{ checked: s.backup }} onPress={() => dispatch({ type: 'patch', patch: { backup: !s.backup } })}
-          style={[st.toggleRow, { height: 64, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }]}>
+          style={[st.toggleRow, { minHeight: 64, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }]}>
           <View style={{ gap: 2 }}>
             <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink }}>Encrypted backup</Text>
             <Text style={{ fontSize: 12, fontFamily: F[600], color: t.muted }}>Optional · keeps data if you lose your phone</Text>
@@ -473,7 +474,7 @@ export function Paywall() {
         <Text style={{ fontSize: 12, fontFamily: F[600], color: t.muted }}>{plan === 'yearly' ? 'Then CHF 49.90 a year. Cancel anytime.' : 'Then CHF 7.90 a month. Cancel anytime.'}</Text>
         <View style={{ flexDirection: 'row', gap: 4 }}>
           {([['Restore', () => {}, false], ['Terms', () => router.push('/policy'), false], ['Not now', finish, true]] as const).map(([l, fn, u]) => (
-            <Tap key={l} accessibilityRole="button" onPress={fn} style={{ height: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
+            <Tap key={l} accessibilityRole="button" onPress={fn} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}>
               <Text style={{ fontSize: 13, fontFamily: F[800], color: t.ink, textDecorationLine: u ? 'underline' : 'none' }}>{l}</Text>
             </Tap>
           ))}
@@ -498,9 +499,9 @@ function PlanCard({ on, name, price, per, badge, onPress }: { on: boolean; name:
 }
 
 const st = StyleSheet.create({
-  goal: { flexGrow: 1, flexBasis: 150, height: 104, borderRadius: 24, padding: 14, justifyContent: 'flex-end', alignItems: 'flex-start', gap: 2 },
+  goal: { flexGrow: 1, flexBasis: 150, minHeight: 104, borderRadius: 24, padding: 14, justifyContent: 'flex-end', alignItems: 'flex-start', gap: 2 },
   goalDot: { position: 'absolute', top: 12, right: 12, width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  pill: { height: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  pill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   opt: { minHeight: 52, paddingVertical: 8, paddingLeft: 16, paddingRight: 14, borderRadius: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   datePill: { width: PILL, height: 84, borderRadius: 29, alignItems: 'center', justifyContent: 'center', gap: 2 },
   lenCard: { marginTop: 14, marginHorizontal: 16, borderWidth: 1, borderRadius: 28, padding: 18, gap: 12 },
@@ -508,6 +509,6 @@ const st = StyleSheet.create({
   toggleRow: { marginTop: 12, marginHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   listCard: { marginTop: 14, marginHorizontal: 16, borderWidth: 1, borderRadius: 28, paddingVertical: 6, paddingHorizontal: 16 },
   icon44: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  plan: { flex: 1, height: 106, borderRadius: 22, padding: 14, justifyContent: 'flex-end', gap: 4 },
+  plan: { flex: 1, minHeight: 106, borderRadius: 22, padding: 14, justifyContent: 'flex-end', gap: 4 },
   badge: { position: 'absolute', top: -10, left: 12, fontSize: 11, fontFamily: F[800], paddingVertical: 4, paddingHorizontal: 8, borderRadius: 8, overflow: 'hidden' },
 });

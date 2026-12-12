@@ -1,6 +1,7 @@
 // Log today: matches prototype boards LogPeriod / LogPeriodDark.
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/ui/Text';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -134,7 +135,7 @@ function FlowTile({ label, drops, faint, on, onPress }: { label: string; drops: 
   const pop = usePop(on, 1.04);
   const fill = on ? t.onFlowOn : faint ? t.dropLight : t.dropStrong;
   return (
-    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={{ flex: 1, height: 64 }}>
+    <Tap accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} onPress={onPress} style={{ flex: 1, minHeight: 64 }}>
       <Animated.View style={[st.flow, on ? { backgroundColor: t.flowOn } : { backgroundColor: t.card, borderWidth: 1, borderColor: t.line }, pop]}>
         <View style={{ flexDirection: 'row', gap: 1 }}>
           {Array.from({ length: drops }, (_, i) => (
@@ -160,10 +161,10 @@ const st = StyleSheet.create({
   top: { paddingHorizontal: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   close: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   seg: { marginTop: 14, marginHorizontal: 16, borderWidth: 1, borderRadius: 22, padding: 4, flexDirection: 'row', gap: 4 },
-  segBtn: { flex: 1, height: 44, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  segBtn: { flex: 1, minHeight: 44, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   section: { paddingTop: 16, paddingHorizontal: 24, gap: 8 },
   flow: { flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { height: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  cta: { position: 'absolute', left: 20, right: 20, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
+  chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  cta: { position: 'absolute', left: 20, right: 20, minHeight: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
 });

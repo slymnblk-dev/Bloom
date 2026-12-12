@@ -1,6 +1,7 @@
 // Placeholder for spaces that arrive in later build slices.
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
+import { Text } from '@/ui/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, useTheme } from '@/theme/theme';

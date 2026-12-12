@@ -1,6 +1,7 @@
 // Calendar: matches prototype boards Calendar / CalendarDark.
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { Text, TextInput } from '@/ui/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, useTheme } from '@/theme/theme';
@@ -75,7 +76,7 @@ export default function Calendar() {
             {Array.from({ length: cells.length / 7 }, (_, r) => (
               <View key={r} style={st.row7}>
                 {cells.slice(r * 7, r * 7 + 7).map((date, i) => {
-                  if (!date) return <View key={i} style={[st.cell, { height: 42 }]} />;
+                  if (!date) return <View key={i} style={[st.cell, { minHeight: 42 }]} />;
                   const mark = dayMark(s.cycle, date, s.today, rules);
                   const isToday = date === s.today;
                   let bg = 'transparent', color = t.ink, weight: 600 | 800 = 600, border: object = {};
@@ -86,7 +87,7 @@ export default function Calendar() {
                   if (date === sel && !isToday) border = { borderWidth: 2, borderStyle: 'solid', borderColor: t.selectRing };
                   const d = parts(date).d;
                   return (
-                    <View key={i} style={[st.cell, { height: 42, alignItems: 'center', justifyContent: 'center' }]}>
+                    <View key={i} style={[st.cell, { minHeight: 42, alignItems: 'center', justifyContent: 'center' }]}>
                       <Tap accessibilityRole="button" accessibilityLabel={`${MONTHS[ym.m]} ${d}`} accessibilityState={{ selected: date === sel }} onPress={() => { setSel(date); setConfirm(false); }} style={[st.day, { backgroundColor: bg }, border]}>
                         <Text style={{ fontSize: 14, fontFamily: F[weight], color }}>{d}</Text>
                       </Tap>
@@ -166,7 +167,7 @@ const st = StyleSheet.create({
   day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 16, paddingTop: 8 },
   logCard: { marginTop: 14, marginHorizontal: 16, borderRadius: 28, paddingTop: 18, paddingHorizontal: 16, paddingBottom: 16, gap: 14 },
-  tile: { flex: 1, height: 78, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  tile: { flex: 1, minHeight: 78, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 6 },
   act: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  input: { height: 46, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, fontSize: 14, fontFamily: F[500] },
+  input: { minHeight: 46, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, fontSize: 14, fontFamily: F[500] },
 });
