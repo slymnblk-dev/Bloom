@@ -1,23 +1,32 @@
-import { navTabs, suggestions } from '@/lib/nav';
+import { areaList, keyDates } from '@/lib/areas';
 import { demoState, reducer } from '@/state/store';
 import { cycleInfo } from '@/lib/cycle';
 
 const ALL = { work: true, food: true, skin: true, mood: true, habit: true, todo: true, ins: true };
 
-describe('bottom bar', () => {
-  it('shows Today, Calendar, Skin, Workouts, More by default (prototype nav)', () => {
-    expect(navTabs(ALL)).toEqual(['today', 'cal', 'skin', 'work', 'more']);
+describe('Today areas (G design)', () => {
+  it('Cycle first, then her spaces in a fixed order', () => {
+    expect(areaList(ALL)).toEqual(['cycle', 'skin', 'move', 'eat', 'habit', 'todo']);
   });
-  it('never shows more than 5 slots', () => {
-    expect(navTabs(ALL).length).toBeLessThanOrEqual(5);
+  it('turning a space off removes its area', () => {
+    expect(areaList({ ...ALL, skin: false, todo: false })).toEqual(['cycle', 'move', 'eat', 'habit']);
   });
-  it('adds a Spaces shortcut when fewer than 5 tabs', () => {
-    const few = { ...ALL, skin: false, work: false, habit: false, todo: false, ins: false, food: false };
-    expect(navTabs(few)).toEqual(['today', 'cal', 'grid']);
+  it('Cycle can never be removed', () => {
+    const none = { work: false, food: false, skin: false, mood: false, habit: false, todo: false, ins: false };
+    expect(areaList(none)).toEqual(['cycle']);
   });
-  it('suggests spaces only when 3 or fewer are on', () => {
-    expect(suggestions(ALL)).toBeNull();
-    expect(suggestions({ ...ALL, food: false, habit: false, todo: false, ins: false })).toEqual(['habit', 'todo', 'food']);
+  it('next period and fertile days match the prototype (Dec 15, Dec 28-30)', () => {
+    const s = demoState({ demo: 'luteal' });
+    const k = keyDates(cycleInfo(s.cycle, s.today)!, s.today);
+    expect(k.next).toBe('2026-12-15');
+    expect(k.fertile).toEqual(['2026-12-28', '2026-12-30']);
+  });
+  it('fertile window still ahead in this cycle is shown first', () => {
+    const s = demoState({ demo: 'follicular' });
+    const i = cycleInfo(s.cycle, s.today)!;
+    const k = keyDates(i, s.today);
+    expect(k.fertile[1] >= s.today).toBe(true);
+    expect(k.fertile[0] < i.nextPeriod).toBe(true);
   });
 });
 

@@ -31,21 +31,22 @@ PRODUCT_INSIGHT = (0, 560, 390, 284, 'Product insight ("Gel moisturizer seemed t
 DARK_DECO = (200, 0, 190, 205, 'Dark board kept the light pink circle by mistake; the app uses the dark version')
 LIFE_ROW = (0, 395, 390, 449, 'New "Life stage" row in Profile (gap 5): rows below move down by one row')
 INSIGHT_NUMBERS = [(0, 110, 390, 734, 'Insights show her real numbers and cycles (2 so far in the demo; the board showed 6 sample cycles)')]
-ALLOW = {'profile': [LIFE_ROW], 'profile-dark': [LIFE_ROW], 'insights': INSIGHT_NUMBERS, 'insights-dark': INSIGHT_NUMBERS, 'skin-pattern': [PATTERN_BARS, PRODUCT_INSIGHT], 'skin-dark': [DARK_DECO], 'food-dark': [DARK_DECO], 'reminders': [DISCREET], 'reminders-dark': [DISCREET], 'calendar': [FERTILE_FIX], 'calendar-dark': [FERTILE_FIX], 'setup': [DATE_STRIP], 'setup-dark': [DATE_STRIP],
+ALLOW = {'profile': [LIFE_ROW], 'profile-dark': [LIFE_ROW], 'profile-delete': [LIFE_ROW], 'profile-delete-dark': [LIFE_ROW], 'insights': INSIGHT_NUMBERS, 'insights-dark': INSIGHT_NUMBERS, 'skin-pattern': [PATTERN_BARS, PRODUCT_INSIGHT], 'skin-dark': [DARK_DECO], 'food-dark': [DARK_DECO], 'reminders': [DISCREET], 'reminders-dark': [DISCREET], 'calendar': [FERTILE_FIX], 'calendar-dark': [FERTILE_FIX], 'setup': [DATE_STRIP], 'setup-dark': [DATE_STRIP],
          **{k: [WEEK_DOTS] for k in ('today-luteal', 'today-period', 'today-follicular', 'today-ovulation', 'today-focus', 'today-dark')}}
 
 # name, prototype board, app path, clicks done on both sides (by visible text)
 CASES = [
-    ('today-luteal', 'Main.dc.html', '/?demo=luteal', []),
-    ('today-period', 'MainPeriod.dc.html', '/?demo=period', []),
-    ('today-follicular', 'MainFollicular.dc.html', '/?demo=follicular', []),
-    ('today-ovulation', 'MainOvulation.dc.html', '/?demo=ovulation', []),
-    ('today-focus', 'MainFocus.dc.html', '/?spaces=focus', []),
-    ('today-new', 'MainNew.dc.html', '/?spaces=new&tip=1', []),
+    # Today = the approved G design: one area at a time (5th item: taps done in the app only).
+    ('g-cycle', 'G2Cycle.dc.html', '/?demo=luteal', [], ['label:Good']),
+    ('g-skin', 'G2Skin.dc.html', '/?demo=luteal', [], ['Skin', 'label:Gentle cleanser']),
+    ('g-move', 'G2Move.dc.html', '/?demo=luteal', [], ['Move']),
+    ('g-eat', 'G2Eat.dc.html', '/?demo=luteal', [], ['Eat', 'label:Dark chocolate + almonds']),
+    ('g-habits', 'G2Habits.dc.html', '/?demo=luteal', [], ['Habits']),
+    ('g-todos', 'G2Todos.dc.html', '/?demo=luteal', [], ['To-dos']),
     ('calendar', 'Calendar.dc.html', '/calendar?demo=luteal', []),
     ('log', 'LogPeriod.dc.html', '/log?demo=luteal', []),
     ('log-saved', 'LogPeriod.dc.html', '/log?demo=luteal', ['Save']),
-    ('today-dark', 'MainDark.dc.html', '/?theme=dark', []),
+    ('g-dark', 'G2Dark.dc.html', '/?demo=luteal&theme=dark', [], ['Skin', 'label:Gentle cleanser']),
     ('calendar-dark', 'CalendarDark.dc.html', '/calendar?theme=dark', []),
     ('log-dark', 'LogPeriodDark.dc.html', '/log?theme=dark', []),
     # Onboarding (fresh user). 5th item: taps done in the app only, to reach the board's state.
@@ -79,8 +80,6 @@ CASES = [
     ('skin-diary-dark', 'SkinDiaryDark.dc.html', '/skin-diary?demo=luteal&theme=dark', []),
     ('shelf-dark', 'ShelfDark.dc.html', '/shelf?demo=luteal&theme=dark', []),
     ('spaces', 'Spaces.dc.html', '/spaces?demo=luteal', []),
-    ('nav-edit', 'NavEdit.dc.html', '/nav-edit?demo=luteal', []),
-    ('more-sheet', 'MoreSheet.dc.html', '/?demo=luteal', [], ['label:More spaces']),
     ('habits', 'Habits.dc.html', '/habits?demo=luteal', []),
     ('todos', 'Todos.dc.html', '/todos?demo=luteal', []),
     ('spaces-dark', 'SpacesDark.dc.html', '/spaces?demo=luteal&theme=dark', []),
@@ -162,7 +161,7 @@ def flows(page, base):
         try:
             fn(); out.append((name, True, ''))
         except Exception as e:
-            out.append((name, False, str(e).split('\n')[0][:160]))
+            out.append((name, False, ' | '.join(str(e).split('\n')[:12])[:900]))
     def see(text):
         page.locator(f'text={text} >> visible=true').first.wait_for(state='visible', timeout=5000)
     def go(path):
@@ -190,8 +189,11 @@ def flows(page, base):
         page.get_by_label('Note').fill('Slept badly'); page.get_by_label('December 9', exact=True).click(); see('today')
         page.get_by_label('December 8', exact=True).click()
         assert page.get_by_label('Note').input_value() == 'Slept badly', 'note should stay on its day'
-    def five_tabs_max():
-        go('/?demo=luteal'); n = page.get_by_role('tab').count(); assert n == 5, f'{n} tabs'
+    def three_tabs():
+        go('/?demo=luteal')
+        labels = page.evaluate("[...document.querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null).map(e => e.getAttribute('aria-label')).filter(Boolean)")
+        assert labels == ['Today', 'Calendar', 'Insights'], labels
+        page.get_by_label('Insights', exact=True).click(); see('Avg cycle'); page.get_by_label('Log today', exact=True).click(); see('Period started')
     def tap(t):
         page.locator(f'text="{t}" >> visible=true').first.click(); page.wait_for_timeout(250)
     def onboarding():
@@ -200,7 +202,9 @@ def flows(page, base):
         see('Make it'); tap('Curly'); tap('Continue'); see('Which fits you'); tap('Continue')
         see('When did your last'); page.get_by_label('Sun 6 Dec', exact=True).click(); see('Sun, 6 Dec'); tap('Continue')
         see('Your data stays'); tap('I agree, let’s start'); see('Glow with your'); tap('Start 7-day free trial')
-        see('CYCLE DAY 4'); see('Your first'); see('Skin forecast'.upper()); see('Your rituals')
+        see('CYCLE DAY 4'); see('Your first')
+        areas = page.evaluate("[...document.querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null && !e.getAttribute('aria-label')).map(e => e.innerText.trim())")
+        assert areas[:3] == ['Cycle', 'Skin', 'Move'], areas
     def goals_required():
         go('/goals?fresh=1'); see('Pick at least one')
         assert page.get_by_role('button', name='Continue').is_disabled(), 'Continue should wait for a goal'
@@ -248,25 +252,19 @@ def flows(page, base):
     def pattern_empty():
         go('/skin-pattern?fresh=1'); see('more days to see when your skin changes')
     def spaces_toggle():
-        go('/spaces?demo=luteal'); page.get_by_label('Skin', exact=True).click(); go('/?demo=luteal')
-        # demo links reset; check the toggle inside one session instead
-        go('/spaces?demo=luteal'); page.get_by_label('Workouts', exact=True).click(); see('4 in More'.replace('4', '3'))
-    def reorder():
-        go('/nav-edit?demo=luteal'); page.get_by_label('Move Food up', exact=True).click(); page.get_by_label('Move Food up', exact=True).click()
-        page.get_by_label('Move Food up', exact=True).click(); page.get_by_label('Move Food up', exact=True).click()
-        page.get_by_label('Back to spaces', exact=True).click(); page.wait_for_timeout(600); page.locator('[aria-label="Back"] >> visible=true').first.click()
-        page.wait_for_timeout(800)
-        tabs = page.evaluate("[...document.querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null).map(e => e.getAttribute('aria-label'))")
-        assert 'Food' in tabs, f'Food should now sit in the bar: {tabs}'
-    def more_sheet():
-        go('/?demo=luteal'); page.get_by_label('More spaces', exact=True).click(); see('More')
-        page.get_by_label('Habits', exact=True).last.click(); see('Gentle mode')
+        go('/spaces?demo=luteal'); page.get_by_label('Skin', exact=True).click(); see('6 spaces on')
+        page.locator('[aria-label="Back"] >> visible=true').first.click(); page.wait_for_timeout(600); see('Hello')
+        areas = page.evaluate("[...document.querySelectorAll('[role=tab]')].filter(e => e.offsetParent !== null).map(e => e.innerText.trim())")
+        assert 'Skin' not in areas and 'Move' in areas, areas
+    def area_switch():
+        go('/?demo=luteal'); tap('Eat'); see('Pick'); tap('Banana + peanut butter'); see('1 / 3 tried')
+        tap('Move'); see('Or try: Slow yoga flow'); tap('Cycle'); see('Luteal phase')
     def habit_today():
         go('/habits?demo=luteal'); page.get_by_label('Journal', exact=True).click(); see('4 of 5')
-        page.get_by_label('Today', exact=True).click(); see('4 of 5')
+        page.get_by_label('Today', exact=True).click(); page.get_by_role('tab', name='Habits', exact=True).click(); see('4 of 5 done')
     def todo_add():
         go('/todos?demo=luteal'); page.get_by_label('New task').fill('Buy flowers'); page.get_by_label('Add task', exact=True).click(); see('Buy flowers')
-        page.get_by_label('Today', exact=True).click(); see('4 left')
+        page.get_by_label('Today', exact=True).click(); page.get_by_role('tab', name='To-dos', exact=True).click(); see('4 left')
     def workout():
         go('/workouts?demo=luteal'); assert page.get_by_role('tab').count() == 0 or page.locator('[role=tab] >> visible=true').count() == 0, 'bar should hide here'
         page.get_by_label('Swap workout', exact=True).click(); see('Slow yoga flow'); page.get_by_label('Save workout', exact=True).click()
@@ -294,13 +292,13 @@ def flows(page, base):
         go('/profile?demo=luteal'); tap('Irregular cycle'); page.get_by_label('Back to today', exact=True).first.click(); see('Period in about 6 days')
     only = os.environ.get('FLOWS')
     for name, fn in [('Log a past day from Calendar, then edit it', past_log), ('Remove a wrong period (two taps)', remove_period), ('Pregnant: predictions pause', stage_pregnant), ('Irregular cycle: "about" wording', irregular), ('Workout: swap, save, play to the end', workout), ('Player timer counts down and pauses', player_pause), ('Food: tick one, done', food),
-                     ('Insights: empty until 2 cycles, then stats', insights_flow), ('Spaces: turn one off, bar updates', spaces_toggle), ('Reorder bar: Food moves into the bar', reorder), ('More sheet opens a space', more_sheet),
+                     ('Insights: empty until 2 cycles, then stats', insights_flow), ('Spaces: turn one off, its area leaves Today', spaces_toggle), ('Today: switch areas, tick a pick', area_switch),
                      ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Tonight’s steps tick off', steps), ('Shelf: add product, Night tab filters', shelf),
                      ('Pattern waits for enough logs', pattern_empty), ('Small phone (iPhone SE): onboarding works, nothing hidden behind Save', small_phone), ('Delete: short press does nothing, hold deletes, start fresh', delete_all), ('Edit name -> Today greets her', name_and_theme),
-                     ('Change cycle length in Profile', cycle_length), ('Full onboarding -> Today with day 4, tip, chosen spaces', onboarding), ('Goals need at least one pick', goals_required),
+                     ('Change cycle length in Profile', cycle_length), ('Full onboarding -> Today with day 4, tip, chosen areas', onboarding), ('Goals need at least one pick', goals_required),
                      ('Skip onboarding -> Today without predictions', skip), ('Data survives a reload', saved_after_reload), ('Damaged data: app still opens, data kept aside', damaged_data),('Mood pick updates label', mood), ('Log period -> Today shows day 1', log_period), ('Smart default: No period mid-cycle', no_period),
                      ('Close log returns to Today', close_log), ('Bottom bar + month arrows', tabs), ('Calendar day select, future locked, notes per day', calendar_days),
-                     ('Bottom bar shows max 5 tabs', five_tabs_max)]:
+                     ('Bottom bar: Today, Calendar, Insights + log button', three_tabs)]:
         if not only or any(w.strip().lower() in name.lower() for w in only.split(',')):
             step(name, fn)
     return out

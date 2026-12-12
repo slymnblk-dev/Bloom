@@ -33,7 +33,6 @@ export function deserialize(raw: string | null, today: ISODate, fresh: AppState)
       logs: d.logs && typeof d.logs === 'object' ? d.logs : {},
       skin: d.skin && typeof d.skin === 'object' ? d.skin : {},
       shelf: Array.isArray(d.shelf) ? d.shelf : [],
-      navOrder: Array.isArray(d.navOrder) && d.navOrder[0] === 'today' ? d.navOrder : fresh.navOrder,
       habits: Array.isArray(d.habits) ? d.habits : [],
       todos: Array.isArray(d.todos) ? d.todos : [],
     };

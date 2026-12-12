@@ -5,7 +5,7 @@ import React, { createContext, useContext, useEffect, useMemo, useReducer, useSt
 import { AppState as RNAppState, Platform } from 'react-native';
 import { CycleData, PeriodMode, applyPeriodLog, removePeriod } from '@/lib/cycle';
 import { ISODate, addDays, localISO } from '@/lib/dates';
-import { DEFAULT_ORDER, SpaceKey, TabKey, moveTab } from '@/lib/nav';
+import { SpaceKey } from '@/lib/nav';
 import { DEMO_HABITS, Habit, HabitLog, Todo, demoHabitLog, demoTodos } from '@/lib/habits';
 import { DEMO_SHELF, Product, SkinEntry, demoSkin } from '@/lib/skin';
 import { deserialize, serialize } from './persist';
@@ -46,7 +46,6 @@ export interface AppState {
   routine: Record<ISODate, number[]>; // tonight's steps done
   shelf: Product[];
   shareAnon: boolean;
-  navOrder: TabKey[];
   notify: string[]; // 'coming soon' spaces she wants to hear about
   habits: Habit[];
   habitLog: HabitLog;
@@ -71,7 +70,7 @@ export function freshState(today: ISODate): AppState {
     cycle: { periodStarts: [], periodEnds: [], settings: { cycleLength: 28, periodLength: 5 } },
     logs: {}, spaces: { ...NO_SPACES }, firstDay: false,
     skin: {}, routine: {}, shelf: [], shareAnon: false,
-    navOrder: [...DEFAULT_ORDER], notify: [], habits: [...DEMO_HABITS], habitLog: {}, gentle: true, todos: [],
+    notify: [], habits: [...DEMO_HABITS], habitLog: {}, gentle: true, todos: [],
     favWorkouts: [], workoutLog: {}, foodDone: {},
   };
 }
@@ -97,9 +96,6 @@ type Action =
   | { type: 'routine'; date: ISODate; i: number }
   | { type: 'addProduct'; product: Product }
   | { type: 'shareAnon'; on: boolean }
-  | { type: 'moveTab'; key: TabKey; dir: -1 | 1 }
-  | { type: 'resetOrder' }
-  | { type: 'setOrder'; order: TabKey[] }
   | { type: 'notify'; label: string }
   | { type: 'habit'; id: string; value: number }
   | { type: 'addHabit'; habit: Habit }
@@ -161,12 +157,6 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, shelf: [a.product, ...s.shelf] };
     case 'shareAnon':
       return { ...s, shareAnon: a.on };
-    case 'moveTab':
-      return { ...s, navOrder: moveTab(s.navOrder, a.key, a.dir) };
-    case 'setOrder':
-      return a.order[0] === 'today' ? { ...s, navOrder: a.order } : s;
-    case 'resetOrder':
-      return { ...s, navOrder: [...DEFAULT_ORDER] };
     case 'notify':
       return { ...s, notify: s.notify.includes(a.label) ? s.notify.filter((x) => x !== a.label) : [...s.notify, a.label] };
     case 'habit':

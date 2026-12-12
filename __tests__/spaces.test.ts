@@ -1,27 +1,12 @@
-import { barSplit, moveTab, navTabs, DEFAULT_ORDER } from '@/lib/nav';
 import { DEMO_HABITS, goalOf, isGentle, streak, todoTab, demoTodos } from '@/lib/habits';
 import { demoState, reducer } from '@/state/store';
 import { addDays } from '@/lib/dates';
 
 const s = demoState();
-const ALL = s.spaces;
 
-describe('bottom bar order', () => {
-  it('first 4 in the bar, the rest in More (8 tabs -> 4 in More)', () => {
-    expect(barSplit(ALL, DEFAULT_ORDER)).toEqual({ shown: ['today', 'cal', 'skin', 'work'], more: ['habit', 'todo', 'ins', 'food'] });
-  });
-  it('follows her order', () => {
-    const o = moveTab(DEFAULT_ORDER, 'food', -1);
-    expect(navTabs(ALL, moveTab(moveTab(moveTab(moveTab(o, 'food', -1), 'food', -1), 'food', -1), 'food', -1))).toEqual(['today', 'cal', 'food', 'skin', 'more']);
-  });
-  it('Today always stays first', () => {
-    expect(moveTab(DEFAULT_ORDER, 'cal', -1)).toEqual(DEFAULT_ORDER);
-    expect(moveTab(DEFAULT_ORDER, 'today', 1)).toEqual(DEFAULT_ORDER);
-    expect(reducer(s, { type: 'setOrder', order: ['cal', 'today'] }).navOrder).toEqual(s.navOrder);
-  });
-  it('turning a space off removes its tab', () => {
-    const r = reducer(s, { type: 'space', key: 'skin', on: false });
-    expect(navTabs(r.spaces, r.navOrder)).not.toContain('skin');
+describe('bottom bar', () => {
+  it('is no longer customizable: no order saved in the app state', () => {
+    expect('navOrder' in s).toBe(false);
   });
 });
 

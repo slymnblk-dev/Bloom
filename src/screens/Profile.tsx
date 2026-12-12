@@ -85,7 +85,7 @@ export function Profile() {
   const [del, setDel] = useState(false);
   const first = [...s.cycle.periodStarts].sort()[0];
   const since = first ? `Tracking since ${MONTHS[parts(first).m].slice(0, 3)} ${parts(first).y}` : 'Just getting started';
-  const spacesOn = 1 + Object.values(s.spaces).filter(Boolean).length;
+  const spacesOn = 1 + (Object.keys(s.spaces) as (keyof typeof s.spaces)[]).filter((k) => k !== 'ins' && s.spaces[k]).length;
   const { cycleLength, periodLength } = s.cycle.settings;
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -111,7 +111,7 @@ export function Profile() {
         </Rise>
         <Rise delay={150}>
           <Group title="App">
-            <Row label="Spaces & bottom bar" value={`${spacesOn} on`} onPress={() => router.push('/spaces')} />
+            <Row label="Spaces" value={`${spacesOn} on`} onPress={() => router.push('/spaces')} />
             <Row label="Reminders" value={`${onCount(s.reminders)} on`} onPress={() => router.push('/reminders')} />
             <Row label="Face map" value="Avatar" last onPress={() => router.push('/avatar-edit')} />
           </Group>

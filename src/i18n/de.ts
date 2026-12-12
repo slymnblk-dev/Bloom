@@ -102,7 +102,7 @@ export const DE: Record<string, string> = {
   'Why today': 'Warum heute', 'Save workout': 'Workout speichern', '· day': '· Tag', Duration: 'Dauer', Intensity: 'Intensität',
   Equipment: 'Ausrüstung', moves: 'Übungen', min: 'Min.', 'Swap workout': 'Workout tauschen', Swap: 'Tauschen', 'Start workout': 'Workout starten',
   'A bloom of circles, celebrating': 'Feiernde Kreise', Beautifully: 'Wunderbar', 'done.': 'gemacht.',
-  'minutes for your body. That counts.': 'Minuten für deinen Körper. Das zählt.', 'Close workout': 'Workout schließen', Move: 'Übung',
+  'minutes for your body. That counts.': 'Minuten für deinen Körper. Das zählt.', 'Close workout': 'Workout schließen', 
   of: 'von', 'Up next': 'Als Nächstes', 'Previous move': 'Vorherige Übung', Resume: 'Weiter', Pause: 'Pause', 'Next move': 'Nächste Übung',
 
   // food
@@ -253,6 +253,16 @@ export const DE: Record<string, string> = {
   'Add a glass': 'Ein Glas hinzufügen', 'Add a task…': 'Aufgabe hinzufügen…', 'New task': 'Neue Aufgabe', 'Add task': 'Aufgabe hinzufügen', Upcoming: 'Demnächst',
   'Nothing here. Enjoy the calm.': 'Hier ist nichts. Genieß die Ruhe.', Add: 'Hinzufügen', 'Habit name': 'Name der Gewohnheit', 'Task name': 'Name der Aufgabe',
 
+  // today areas (G design)
+  'Move · today': 'Bewegung · heute', 'Eat · today': 'Essen · heute', 'Habits · today': 'Gewohnheiten · heute', 'To-dos · today': 'To-dos · heute',
+  'Diary, pattern and shelf': 'Tagebuch, Muster und Regal', 'Add a task': 'Aufgabe hinzufügen',
+  'Next period': 'Nächste Periode', 'Me: profile and settings': 'Ich: Profil und Einstellungen', 'Show one area': 'Einen Bereich zeigen',
+  Move: 'Bewegung', Start: 'Starten', 'Feeling low': 'Eher schlecht', 'Feeling meh': 'Naja', 'Feeling okay': 'Okay', 'Feeling good': 'Gut drauf', 'Feeling great': 'Super drauf', 'On the Cycle area': 'Im Bereich Zyklus', 'Pick an area above': 'Wähle oben einen Bereich',
+  'Skin, Move, Eat and more, one at a time.': 'Haut, Bewegung, Essen und mehr, eins nach dem anderen.',
+  'Many women crave sweets now. These help you feel steadier.': 'Viele Frauen haben jetzt Lust auf Süßes. Das hier hilft dir, ausgeglichener zu sein.',
+  'You lose iron now. These help your body refill.': 'Du verlierst jetzt Eisen. Das hier hilft deinem Körper, es aufzufüllen.',
+  'Energy is rising. Fresh meals with protein keep you going.': 'Die Energie steigt. Frische Mahlzeiten mit Eiweiß halten dich in Schwung.',
+  'Fiber and greens keep your energy steady at your peak.': 'Ballaststoffe und Grünes halten deine Energie auf dem Höhepunkt stabil.',
   // today
   SPF: 'LSF', 'low impact': 'gelenkschonend', 'build up': 'Aufbau', 'go strong': 'volle Power', 'very gentle': 'sehr sanft',
   '2 days before': '2 Tage vorher', AM: 'Morgens', PM: 'Abends', '2x week': '2× pro Woche', My: 'Mein', shelf: 'Regal',
@@ -279,6 +289,8 @@ export const DE: Record<string, string> = {
 
 // Text built from numbers or names. {x} parts are translated on their own.
 export const DE_PATTERNS: [string, string][] = [
+  ['{n} min · {x}', '{n} Min. · {x}'],
+  ['Or try: {x}', 'Oder probier: {x}'], ['{a} of {b} done', '{a} von {b} erledigt'], ['{a} / {b} done', '{a} / {b} erledigt'], ['{a} / {b} tried', '{a} / {b} probiert'],
   ['Period in about {n} days · energy may dip', 'Periode in etwa {n} Tagen · Energie kann sinken'],
   ['Period in {n} days · energy may dip', 'Periode in {n} Tagen · Energie kann sinken'],
   ['Period in about 1 day · energy may dip', 'Periode in etwa 1 Tag · Energie kann sinken'],
@@ -317,7 +329,7 @@ export const DE_PATTERNS: [string, string][] = [
   ['1-day streak', '1 Tag in Folge'], ['{n}-day streak', '{n} Tage in Folge'],
   ['Cycle day {a} of {b}', 'Zyklustag {a} von {b}'], ['{a} of {b}', '{a} von {b}'], ['{n} left', 'noch {n}'],
   ['Step {n} of 5', 'Schritt {n} von 5'], ['Log {d}', 'Eintrag für {d}'],
-  ['Always {n}', 'Immer {n}'], ['{n} min · {x}', '{n} Min. · {x}'], ['{n} picks', '{n} Tipps'],
+  ['Always {n}', 'Immer {n}'], ['{n} picks', '{n} Tipps'],
   ['{d} {m} · cycle day {n}', '{d}. {m} · Zyklustag {n}'], ['{m} · cycle day {n}', '{m} · Zyklustag {n}'],
   ['{a} · {b}', '{a} · {b}'], // generic: translate both halves (keep last)
 ];
@@ -328,3 +340,5 @@ const MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'
 for (const [en, de] of WD) DE_PATTERNS.unshift([`${en}, {d} {m}`, `${de}., {d}. {m}`], [`${en} {d} {m}`, `${de}. {d}. {m}`]);
 for (const m of MO) DE_PATTERNS.push([`{d} ${m}`, `{d}. ${DE[m] ?? m}`]);
 DE['Wed,'] = 'Mi.,'; DE['Tue,'] = 'Di.,'; DE['Thu,'] = 'Do.,'; DE['Mon,'] = 'Mo.,'; DE['Fri,'] = 'Fr.,'; DE['Sat,'] = 'Sa.,'; DE['Sun,'] = 'So.,';
+// "Dec 15" and "Dec 28–30" (Today date tiles).
+for (const m of MO) DE_PATTERNS.unshift([`${m} {d}`, `{d}. ${DE[m] ?? m}`]);

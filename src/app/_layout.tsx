@@ -26,7 +26,7 @@ function Themed() {
         <Stack.Screen name="reminders" options={{ animation: 'slide_from_right' }} />
         <Stack.Screen name="player" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="export" options={{ animation: 'slide_from_right' }} />
-        {['welcome', 'goals', 'avatar', 'body', 'setup', 'privacy', 'policy', 'paywall', 'skin-diary', 'skin-pattern', 'shelf', 'avatar-edit', 'spaces', 'nav-edit'].map((n) => (
+        {['welcome', 'goals', 'avatar', 'body', 'setup', 'privacy', 'policy', 'paywall', 'skin-diary', 'skin-pattern', 'shelf', 'avatar-edit', 'spaces'].map((n) => (
           <Stack.Screen key={n} name={n} options={{ animation: 'slide_from_right' }} />
         ))}
       </Stack>

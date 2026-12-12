@@ -3,7 +3,7 @@ import type { Phase } from './cycle';
 
 export interface Move { name: string; sec: number; cue: string }
 export interface Workout { id: string; title: string; sub: string; min: number; intensity: string; gear: string; adj: string; moves: Move[] }
-export interface Meal { title: string; sub: string; why: string; items: [string, string][] }
+export interface Meal { title: string; sub: string; why: string; short: string; items: [string, string][] }
 
 const m = (name: string, min: number, cue: string): Move => ({ name, sec: min * 60, cue });
 
@@ -52,12 +52,12 @@ export const WHY_MOVE: Record<Phase, string> = {
 };
 
 export const MEALS: Record<Phase, Meal> = {
-  luteal: { title: 'Magnesium snack', sub: 'Small, kind fuel for slower days', why: 'Many women crave sweets before their period. Magnesium-rich foods can help you feel steadier.',
+  luteal: { title: 'Magnesium snack', sub: 'Small, kind fuel for slower days', short: 'Many women crave sweets now. These help you feel steadier.', why: 'Many women crave sweets before their period. Magnesium-rich foods can help you feel steadier.',
     items: [['Dark chocolate + almonds', 'A few squares, a small handful'], ['Banana + peanut butter', 'Quick and filling'], ['Yogurt + pumpkin seeds', 'Add berries if you like']] },
-  period: { title: 'Iron-rich bowl', sub: 'Warm food for heavy days', why: 'You lose iron on your period. Iron-rich food with a little vitamin C helps your body use it.',
+  period: { title: 'Iron-rich bowl', sub: 'Warm food for heavy days', short: 'You lose iron now. These help your body refill.', why: 'You lose iron on your period. Iron-rich food with a little vitamin C helps your body use it.',
     items: [['Lentil soup + lemon', 'A squeeze of lemon on top'], ['Spinach + egg toast', 'Wholegrain bread'], ['Warm oats + raisins', 'Cinnamon if you like']] },
-  follicular: { title: 'Fresh & light', sub: 'Light meals for rising energy', why: 'Energy rises now. Fresh, light meals with protein keep you going.',
+  follicular: { title: 'Fresh & light', sub: 'Light meals for rising energy', short: 'Energy is rising. Fresh meals with protein keep you going.', why: 'Energy rises now. Fresh, light meals with protein keep you going.',
     items: [['Big salad + eggs', 'Lots of greens'], ['Sprouts + hummus wrap', 'Crunchy and quick'], ['Smoothie bowl', 'Berries, seeds, yogurt']] },
-  ovulation: { title: 'Fiber & greens', sub: 'Steady fuel at your peak', why: 'Fiber and greens keep energy steady while you are most active.',
+  ovulation: { title: 'Fiber & greens', sub: 'Steady fuel at your peak', short: 'Fiber and greens keep your energy steady at your peak.', why: 'Fiber and greens keep energy steady while you are most active.',
     items: [['Quinoa + roasted veg', 'Make extra for tomorrow'], ['Broccoli + salmon', 'Or tofu'], ['Apple + almond butter', 'A crunchy snack']] },
 };
