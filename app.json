@@ -8,7 +8,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "app.bloom.cycle"
+      "bundleIdentifier": "app.bloom.cycle",
+      "infoPlist": {
+        "UIStatusBarHidden": true
+      }
     },
     "android": {
       "adaptiveIcon": {

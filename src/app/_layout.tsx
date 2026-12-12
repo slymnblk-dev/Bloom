@@ -17,7 +17,8 @@ function Themed() {
   useReminderSync();
   return (
     <ThemeProvider theme={t}>
-      <StatusBar style={t.dark ? 'light' : 'dark'} />
+      {/* Status bar hidden by default for a calm, full-screen feel. */}
+      <StatusBar style={t.dark ? 'light' : 'dark'} hidden />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: 'fade' }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="log" options={{ animation: 'slide_from_bottom' }} />
