@@ -40,27 +40,33 @@ function days(n: number) {
 }
 
 /** "Period in 6 days" style line under the phase name. */
-export function heroLine(i: CycleInfo): string {
-  if (i.late) return `Period ${days(-i.daysUntilPeriod)} late · log it when it starts`;
+export function heroLine(i: CycleInfo, opt: { irregular?: boolean; stage?: number } = {}): string {
+  const irr = opt.irregular || opt.stage === 4;
+  const about = irr ? 'about ' : '';
+  if (opt.stage === 3) return 'Predictions are paused. Take care of you.';
+  if (opt.stage === 1) return i.late ? 'Bleed is late · log it when it starts' : `Next bleed in ${about}${days(Math.max(0, i.daysUntilPeriod))}`;
+  if (i.late) return irr ? 'Period may come any day now' : `Period ${days(-i.daysUntilPeriod)} late · log it when it starts`;
   switch (i.phase) {
     case 'period':
       return `Day ${i.day} of ${i.periodLength} · rest is productive`;
     case 'follicular':
-      return `Energy rising · ovulation in ~${days(i.ovulationDay - i.day)}`;
+      return opt.stage === 4 ? 'Energy rising · listen to your body' : `Energy rising · ovulation in ~${days(i.ovulationDay - i.day)}`;
     case 'ovulation':
-      return 'Fertile window · peak energy';
+      return opt.stage === 4 ? 'Mid-cycle · peak energy' : 'Fertile window · peak energy';
     default:
-      return i.daysUntilPeriod === 0 ? 'Period due today · energy may dip' : i.daysUntilPeriod === 1 ? 'Period tomorrow · energy may dip' : `Period in ${days(i.daysUntilPeriod)} · energy may dip`;
+      return i.daysUntilPeriod === 0 ? 'Period due today · energy may dip' : i.daysUntilPeriod === 1 && !about ? 'Period tomorrow · energy may dip' : `Period in ${about}${days(i.daysUntilPeriod)} · energy may dip`;
   }
 }
 
 /** Short status chip, e.g. "Period in 6 days". */
-export function periodChip(i: CycleInfo): string {
-  if (i.late) return `${days(-i.daysUntilPeriod)} late`;
+export function periodChip(i: CycleInfo, opt: { irregular?: boolean; stage?: number } = {}): string {
+  if (opt.stage === 3) return 'Predictions paused';
+  const irr = opt.irregular || opt.stage === 4;
+  if (i.late) return irr ? 'Any day now' : `${days(-i.daysUntilPeriod)} late`;
   if (i.phase === 'period') return `Period day ${i.day}`;
   if (i.daysUntilPeriod === 0) return 'Period due today';
   if (i.daysUntilPeriod === 1) return 'Period tomorrow';
-  return `Period in ${days(i.daysUntilPeriod)}`;
+  return `Period in ${irr ? 'about ' : ''}${days(i.daysUntilPeriod)}`;
 }
 
 export const PHASE_SHORT: Record<Phase, string> = { period: 'Period', follicular: 'Follicular', ovulation: 'Ovulation', luteal: 'Luteal' };

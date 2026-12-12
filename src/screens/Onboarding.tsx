@@ -6,6 +6,8 @@ import { router } from 'expo-router';
 import Animated from 'react-native-reanimated';
 import { F, useTheme } from '@/theme/theme';
 import { AvatarLook, useStore } from '@/state/store';
+import { askPermission } from '@/lib/notify';
+import { onCount } from '@/lib/reminders';
 import { MONTHS, WEEKDAYS, addDays, parts } from '@/lib/dates';
 import { MIN_CYCLE, MAX_CYCLE } from '@/lib/cycle';
 import { EXTRA, Icon, PathIcon } from '@/ui/Icon';
@@ -19,8 +21,16 @@ const H1 = (size: number, lh = 1.05) => ({ fontFamily: F.serif, fontSize: size, 
 const Screen = Page;
 
 function useFinish() {
-  const { dispatch } = useStore();
-  return () => { dispatch({ type: 'finishOnboarding' }); router.replace('/'); };
+  const { s, dispatch } = useStore();
+  return async () => {
+    dispatch({ type: 'finishOnboarding' });
+    router.replace('/');
+    // Ask once here, so reminders she turned on can really arrive.
+    // If she says no, switch them off so Profile tells the truth.
+    if (onCount(s.reminders) > 0 && !(await askPermission().catch(() => false))) {
+      dispatch({ type: 'patch', patch: { reminders: { ...s.reminders, period: false, fertile: false, daily: false, workout: false } } });
+    }
+  };
 }
 
 // ---- Welcome ---------------------------------------------------------------
@@ -203,7 +213,9 @@ export function Body() {
   const fade = useFade(s.lifeStage);
   return (
     <Screen>
-      <Steps step={3} back="/avatar" />
+      {s.onboarded ? (
+        <View style={{ paddingTop: useTop().top, paddingHorizontal: 20 }}><BackBtn onPress={() => goBack('/profile')} /></View>
+      ) : <Steps step={3} back="/avatar" />}
       <Rise delay={50} style={{ paddingTop: 24, paddingHorizontal: 24, gap: 8 }}>
         <Text accessibilityRole="header" style={[H1(36), { color: t.ink }]}>Which fits you <Text style={{ fontFamily: F.serifItalic }}>right now?</Text></Text>
         <Text style={{ fontSize: 14, fontFamily: F[600], color: t.muted }}>This changes how we read your cycle.</Text>
@@ -228,7 +240,7 @@ export function Body() {
       <Animated.View style={[{ marginTop: 12, marginHorizontal: 16, backgroundColor: t.panel, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 16 }, fade]}>
         <Text style={{ fontSize: 13, fontFamily: F[700], lineHeight: 18.2, color: t.onTintLut }}>{LIFE[s.lifeStage][2]}</Text>
       </Animated.View>
-      <Bottom><Cta label="Continue" onPress={() => router.push('/setup')} /></Bottom>
+      <Bottom><Cta label={s.onboarded ? 'Save' : 'Continue'} arrow={!s.onboarded} onPress={() => (s.onboarded ? goBack('/profile') : router.push('/setup'))} /></Bottom>
     </Screen>
   );
 }

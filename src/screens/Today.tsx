@@ -17,6 +17,7 @@ import { BarSeg, Float, GrowX, Rise, Tap, usePop } from '@/ui/motion';
 import { useHabitsToday } from './Spaces';
 import { isDone, titleOf, todoTab } from '@/lib/habits';
 import { insights } from '@/lib/insights';
+import { stageRules } from '@/lib/lifeStage';
 
 const MOODS = ['Low', 'Meh', 'Okay', 'Good', 'Great'];
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
@@ -27,6 +28,7 @@ export default function Today() {
   const insets = useSafeAreaInsets();
   const info = cycleInfo(s.cycle, s.today);
   const phase = info?.phase ?? 'follicular';
+  const rules = stageRules(s.lifeStage);
   const hero = t.hero[phase];
   const pc = PHASES[phase];
   const log = s.logs[s.today];
@@ -95,8 +97,8 @@ export default function Today() {
           {info ? (
             <View style={{ gap: 2 }}>
               <Text style={[LABEL, { color: hero.lab }]}>Cycle day {info.day}</Text>
-              <Text style={[st.heroTitle, { color: hero.tit }]}>{pc.name}</Text>
-              <Text style={{ fontSize: 14, fontFamily: F[600], color: hero.lab }}>{heroLine(info)}</Text>
+              <Text style={[st.heroTitle, { color: hero.tit }]}>{rules.phases ? pc.name : s.lifeStage === 3 ? 'Pregnancy' : 'Your cycle'}</Text>
+              <Text style={{ fontSize: 14, fontFamily: F[600], color: hero.lab }}>{heroLine(info, { irregular: s.irregular, stage: s.lifeStage })}</Text>
             </View>
           ) : (
             <View style={{ gap: 2 }}>
@@ -105,7 +107,7 @@ export default function Today() {
               <Text style={{ fontSize: 14, fontFamily: F[600], color: hero.lab }}>Log your period to see predictions</Text>
             </View>
           )}
-          {info && (
+          {info && rules.phases && (
             <View style={st.bar} accessibilityLabel={`Cycle day ${info.day} of ${info.cycleLength}`}>
               {Array.from({ length: info.cycleLength }, (_, i) => {
                 const d = i + 1;

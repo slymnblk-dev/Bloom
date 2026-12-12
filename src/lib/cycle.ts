@@ -86,7 +86,8 @@ export function cycleInfo(data: CycleData, today: ISODate): CycleInfo | null {
 export type DayMark = 'period' | 'predicted' | 'fertile' | null;
 
 /** What the calendar shows on a date: logged period, predicted period or fertile window. */
-export function dayMark(data: CycleData, date: ISODate, today: ISODate): DayMark {
+export function dayMark(data: CycleData, date: ISODate, today: ISODate, opt: { predict?: boolean; fertile?: boolean } = {}): DayMark {
+  const predict = opt.predict ?? true, fertile = opt.fertile ?? true;
   const starts = sorted(data.periodStarts).filter((s) => s <= today);
   if (!starts.length) return null;
   const cycleLength = averageCycleLength(data.periodStarts, data.settings.cycleLength);
@@ -95,7 +96,7 @@ export function dayMark(data: CycleData, date: ISODate, today: ISODate): DayMark
   for (const s of starts) {
     const len = periodLengthFor(data, s);
     if (date >= s && diffDays(s, date) < len) {
-      return date <= today ? 'period' : 'predicted';
+      return date <= today ? 'period' : predict ? 'predicted' : null;
     }
   }
   // cycles: every logged one plus up to 12 predicted ones
@@ -105,8 +106,8 @@ export function dayMark(data: CycleData, date: ISODate, today: ISODate): DayMark
   const ov = ovulationDay(cycleLength, pl);
   for (const s of cycleStarts) {
     const d = diffDays(s, date) + 1;
-    if (s > last && d >= 1 && d <= pl && date > today) return 'predicted';
-    if (d >= ov && d <= ov + 2) return 'fertile';
+    if (predict && s > last && d >= 1 && d <= pl && date > today) return 'predicted';
+    if (fertile && (predict || s <= last) && d >= ov && d <= ov + 2) return 'fertile';
   }
   return null;
 }
@@ -139,4 +140,21 @@ export function applyPeriodLog(data: CycleData, date: ISODate, mode: PeriodMode)
     return { ...data, periodEnds: sorted([...ends, date]) };
   }
   return data;
+}
+
+/** Removes a period logged by mistake (its start and its logged end). */
+export function removePeriod(data: CycleData, start: ISODate): CycleData {
+  return {
+    ...data,
+    periodStarts: data.periodStarts.filter((s) => s !== start),
+    periodEnds: data.periodEnds.filter((e) => !(e >= start && diffDays(start, e) <= 14)),
+  };
+}
+
+/** The period that covers a date (for edits on the calendar), if any. */
+export function periodStartCovering(data: CycleData, date: ISODate): ISODate | null {
+  for (const s of [...data.periodStarts].sort().reverse()) {
+    if (s <= date && diffDays(s, date) < periodLengthFor(data, s)) return s;
+  }
+  return null;
 }

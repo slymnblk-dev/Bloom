@@ -2,7 +2,7 @@
 // browser storage in the web preview). Demo links (?demo=...) never save.
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
-import { CycleData, PeriodMode, applyPeriodLog } from '@/lib/cycle';
+import { CycleData, PeriodMode, applyPeriodLog, removePeriod } from '@/lib/cycle';
 import { ISODate, addDays, localISO } from '@/lib/dates';
 import { DEFAULT_ORDER, SpaceKey, TabKey, moveTab } from '@/lib/nav';
 import { DEMO_HABITS, Habit, HabitLog, Todo, demoHabitLog, demoTodos } from '@/lib/habits';
@@ -82,6 +82,7 @@ type Action =
   | { type: 'track'; date: ISODate; key: Track }
   | { type: 'note'; date: ISODate; note: string }
   | { type: 'savePeriod'; date: ISODate; mode: PeriodMode; flow?: number; symptoms: string[]; skin: string[] }
+  | { type: 'removePeriod'; start: ISODate }
   | { type: 'dismissTip' }
   | { type: 'theme'; themeName: 'light' | 'dark' | 'auto' }
   | { type: 'space'; key: SpaceKey; on: boolean }
@@ -124,6 +125,8 @@ export function reducer(s: AppState, a: Action): AppState {
       const next = patchLog(s, a.date, (l) => ({ ...l, flow: a.mode === 0 ? a.flow : l.flow, symptoms: a.symptoms, skin: a.skin }));
       return { ...next, cycle: applyPeriodLog(s.cycle, a.date, a.mode) };
     }
+    case 'removePeriod':
+      return { ...s, cycle: removePeriod(s.cycle, a.start) };
     case 'dismissTip':
       return { ...s, firstDay: false };
     case 'theme':

@@ -3,6 +3,7 @@
 import { cycleInfo, ovulationDay } from './cycle';
 import { ISODate, addDays } from './dates';
 import type { AppState } from '@/state/store';
+import { stageRules } from './lifeStage';
 
 export interface Planned { id: string; title: string; body: string; date?: ISODate; time: string; daily: boolean }
 
@@ -17,11 +18,12 @@ export function plan(s: AppState): Planned[] {
   const out: Planned[] = [];
   const r = s.reminders;
   const i = cycleInfo(s.cycle, s.today);
-  if (r.period && i && !i.late) {
+  const rules = stageRules(s.lifeStage);
+  if (r.period && rules.predict && i && !i.late) {
     const d = addDays(i.nextPeriod, -2);
     if (d > s.today) out.push({ id: 'period', title: 'Bloom', body: COPY.period, date: d, time: '09:00', daily: false });
   }
-  if (r.fertile && i) {
+  if (r.fertile && rules.fertile && i) {
     const ov = ovulationDay(i.cycleLength, i.periodLength);
     let d = addDays(i.lastStart, ov - 1);
     if (d <= s.today) d = addDays(d, i.cycleLength);

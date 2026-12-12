@@ -29,8 +29,9 @@ DISCREET = (60, 230, 314, 60, 'Reminder text stays discreet on the lock screen (
 PATTERN_BARS = (16, 278, 358, 82, 'Chart is drawn from her real diary logs (the board used sample numbers)')
 PRODUCT_INSIGHT = (0, 560, 390, 284, 'Product insight ("Gel moisturizer seemed to help") needs routine logs over weeks; it appears once there is data')
 DARK_DECO = (200, 0, 190, 205, 'Dark board kept the light pink circle by mistake; the app uses the dark version')
+LIFE_ROW = (0, 395, 390, 449, 'New "Life stage" row in Profile (gap 5): rows below move down by one row')
 INSIGHT_NUMBERS = [(0, 110, 390, 734, 'Insights show her real numbers and cycles (2 so far in the demo; the board showed 6 sample cycles)')]
-ALLOW = {'insights': INSIGHT_NUMBERS, 'insights-dark': INSIGHT_NUMBERS, 'skin-pattern': [PATTERN_BARS, PRODUCT_INSIGHT], 'skin-dark': [DARK_DECO], 'food-dark': [DARK_DECO], 'reminders': [DISCREET], 'reminders-dark': [DISCREET], 'calendar': [FERTILE_FIX], 'calendar-dark': [FERTILE_FIX], 'setup': [DATE_STRIP], 'setup-dark': [DATE_STRIP],
+ALLOW = {'profile': [LIFE_ROW], 'profile-dark': [LIFE_ROW], 'insights': INSIGHT_NUMBERS, 'insights-dark': INSIGHT_NUMBERS, 'skin-pattern': [PATTERN_BARS, PRODUCT_INSIGHT], 'skin-dark': [DARK_DECO], 'food-dark': [DARK_DECO], 'reminders': [DISCREET], 'reminders-dark': [DISCREET], 'calendar': [FERTILE_FIX], 'calendar-dark': [FERTILE_FIX], 'setup': [DATE_STRIP], 'setup-dark': [DATE_STRIP],
          **{k: [WEEK_DOTS] for k in ('today-luteal', 'today-period', 'today-follicular', 'today-ovulation', 'today-focus', 'today-dark')}}
 
 # name, prototype board, app path, clicks done on both sides (by visible text)
@@ -279,8 +280,20 @@ def flows(page, base):
         go('/food?demo=luteal'); page.get_by_label('Banana + peanut butter', exact=True).click(); see('1 / 3 tried'); tap('Done for today'); see('Hello,')
     def insights_flow():
         go('/insights?demo=luteal&cycles=1'); see('1 of 2'); go('/insights?demo=luteal'); see('Avg cycle'); see('follicular phase')
+    def past_log():
+        go('/calendar?demo=luteal'); page.get_by_label('December 1', exact=True).click(); tap('Log period'); see('Log 1 December'); tap('Period started')
+        page.get_by_text('Save', exact=True).click(); see('Period start saved.'); page.get_by_text('Back', exact=True).click()
+        page.get_by_label('December 3', exact=True).click(); see('Edit period')
+    def remove_period():
+        go('/calendar?demo=luteal'); page.get_by_label('Previous month', exact=True).click(); page.get_by_label('November 17', exact=True).click()
+        see('Edit period'); tap('Remove this period'); see('Tap again to remove'); tap('Tap again to remove'); see('Log period')
+    def stage_pregnant():
+        go('/profile?demo=luteal'); tap('Life stage'); page.get_by_text('Pregnant', exact=True).first.click(); tap('Save'); see('Pregnant')
+        page.get_by_label('Back to today', exact=True).first.click(); see('Predictions are paused')
+    def irregular():
+        go('/profile?demo=luteal'); tap('Irregular cycle'); page.get_by_label('Back to today', exact=True).first.click(); see('Period in about 6 days')
     only = os.environ.get('FLOWS')
-    for name, fn in [('Workout: swap, save, play to the end', workout), ('Player timer counts down and pauses', player_pause), ('Food: tick one, done', food),
+    for name, fn in [('Log a past day from Calendar, then edit it', past_log), ('Remove a wrong period (two taps)', remove_period), ('Pregnant: predictions pause', stage_pregnant), ('Irregular cycle: "about" wording', irregular), ('Workout: swap, save, play to the end', workout), ('Player timer counts down and pauses', player_pause), ('Food: tick one, done', food),
                      ('Insights: empty until 2 cycles, then stats', insights_flow), ('Spaces: turn one off, bar updates', spaces_toggle), ('Reorder bar: Food moves into the bar', reorder), ('More sheet opens a space', more_sheet),
                      ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Tonight’s steps tick off', steps), ('Shelf: add product, Night tab filters', shelf),
                      ('Pattern waits for enough logs', pattern_empty), ('Small phone (iPhone SE): onboarding works, nothing hidden behind Save', small_phone), ('Delete: short press does nothing, hold deletes, start fresh', delete_all), ('Edit name -> Today greets her', name_and_theme),

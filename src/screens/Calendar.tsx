@@ -5,7 +5,8 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, useTheme } from '@/theme/theme';
 import { Track, emptyLog, useStore } from '@/state/store';
-import { cycleInfo, dayMark } from '@/lib/cycle';
+import { cycleInfo, dayMark, periodStartCovering } from '@/lib/cycle';
+import { stageRules } from '@/lib/lifeStage';
 import { MONTHS, daysInMonth, monthKey, parts, weekdayMon } from '@/lib/dates';
 import { PHASE_SHORT, periodChip } from '@/lib/content';
 import { Icon, IconName } from '@/ui/Icon';
@@ -23,6 +24,10 @@ export default function Calendar() {
   const info = cycleInfo(s.cycle, s.today);
   const log = s.logs[sel] ?? emptyLog();
   const future = sel > s.today;
+  const rules = stageRules(s.lifeStage);
+  const opt = { irregular: s.irregular, stage: s.lifeStage };
+  const covering = periodStartCovering(s.cycle, sel);
+  const [confirm, setConfirm] = useState(false);
 
   const first = monthKey(ym.y, ym.m);
   const lead = weekdayMon(first);
@@ -52,8 +57,8 @@ export default function Calendar() {
         </Rise>
 
         <Rise delay={50} style={st.chips}>
-          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{PHASE_SHORT[info.phase]} · day {info.day}</Text>}
-          {info && <Text style={[st.chip, { color: t.onTintPeriod, backgroundColor: t.tintPeriod }]}>{periodChip(info)}</Text>}
+          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{rules.phases ? `${PHASE_SHORT[info.phase]} · day ${info.day}` : `Day ${info.day}`}</Text>}
+          {info && <Text style={[st.chip, { color: t.onTintPeriod, backgroundColor: t.tintPeriod }]}>{periodChip(info, opt)}</Text>}
           <Tap accessibilityRole="link" onPress={() => router.push('/log')} style={[st.periodBtn, { backgroundColor: t.action }]}>
             <Icon name="plus" size={12} color={t.plusOnAction} width={3} join={false} />
             <Text style={{ fontSize: 13, fontFamily: F[800], color: t.onAction }}>Period</Text>
@@ -71,7 +76,7 @@ export default function Calendar() {
               <View key={r} style={st.row7}>
                 {cells.slice(r * 7, r * 7 + 7).map((date, i) => {
                   if (!date) return <View key={i} style={[st.cell, { height: 42 }]} />;
-                  const mark = dayMark(s.cycle, date, s.today);
+                  const mark = dayMark(s.cycle, date, s.today, rules);
                   const isToday = date === s.today;
                   let bg = 'transparent', color = t.ink, weight: 600 | 800 = 600, border: object = {};
                   if (mark === 'period') { bg = t.periodStrong; color = t.onPeriodStrong; weight = 800; }
@@ -82,7 +87,7 @@ export default function Calendar() {
                   const d = parts(date).d;
                   return (
                     <View key={i} style={[st.cell, { height: 42, alignItems: 'center', justifyContent: 'center' }]}>
-                      <Tap accessibilityRole="button" accessibilityLabel={`${MONTHS[ym.m]} ${d}`} accessibilityState={{ selected: date === sel }} onPress={() => setSel(date)} style={[st.day, { backgroundColor: bg }, border]}>
+                      <Tap accessibilityRole="button" accessibilityLabel={`${MONTHS[ym.m]} ${d}`} accessibilityState={{ selected: date === sel }} onPress={() => { setSel(date); setConfirm(false); }} style={[st.day, { backgroundColor: bg }, border]}>
                         <Text style={{ fontSize: 14, fontFamily: F[weight], color }}>{d}</Text>
                       </Tap>
                     </View>
@@ -92,7 +97,7 @@ export default function Calendar() {
             ))}
           </View>
           <View style={st.legend}>
-            {([['Period', t.legendPeriod], ['Fertile', t.legendFertile], ['Today', t.action]] as const).map(([l, c]) => (
+            {([['Period', t.legendPeriod], ...(rules.fertile ? [['Fertile', t.legendFertile]] : []), ['Today', t.action]] as [string, string][]).map(([l, c]) => (
               <View key={l} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: c }} />
                 <Text style={{ fontSize: 12, fontFamily: F[700], color: t.muted }}>{l}</Text>
@@ -129,6 +134,20 @@ export default function Calendar() {
               style={[st.input, { borderColor: t.panelLine, backgroundColor: t.card, color: t.ink }]}
             />
           </View>
+          {!future && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Tap accessibilityRole="link" accessibilityLabel={`Log period on ${MONTHS[sp.m]} ${sp.d}`} onPress={() => router.push({ pathname: '/log', params: { date: sel } })} style={[st.act, { backgroundColor: t.action }]}>
+                <Icon name="plus" size={14} color={t.plusOnAction} width={2.6} />
+                <Text style={{ fontSize: 13, fontFamily: F[800], color: t.onAction }}>{covering ? 'Edit period' : 'Log period'}</Text>
+              </Tap>
+              {covering && (
+                <Tap accessibilityRole="button" onPress={() => { if (confirm) { dispatch({ type: 'removePeriod', start: covering }); setConfirm(false); } else setConfirm(true); }}
+                  style={[st.act, { backgroundColor: t.card, borderWidth: 1, borderColor: t.panelLine }]}>
+                  <Text style={{ fontSize: 13, fontFamily: F[800], color: t.danger }}>{confirm ? 'Tap again to remove' : 'Remove this period'}</Text>
+                </Tap>
+              )}
+            </View>
+          )}
         </Rise>
       </ScrollView>
     </View>
@@ -148,5 +167,6 @@ const st = StyleSheet.create({
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 16, paddingTop: 8 },
   logCard: { marginTop: 14, marginHorizontal: 16, borderRadius: 28, paddingTop: 18, paddingHorizontal: 16, paddingBottom: 16, gap: 14 },
   tile: { flex: 1, height: 78, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  act: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
   input: { height: 46, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, fontSize: 14, fontFamily: F[500] },
 });

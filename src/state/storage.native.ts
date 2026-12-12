@@ -4,6 +4,7 @@
 import * as SQLite from 'expo-sqlite';
 import * as SecureStore from 'expo-secure-store';
 import * as Crypto from 'expo-crypto';
+import { File, Paths } from 'expo-file-system';
 
 const KEY_NAME = 'bloom.db.key';
 
@@ -20,10 +21,30 @@ let dbp: Promise<SQLite.SQLiteDatabase> | null = null;
 function db() {
   if (!dbp) {
     dbp = (async () => {
-      const d = await SQLite.openDatabaseAsync('bloom.db');
-      await d.execAsync(`PRAGMA key = "x'${await dbKey()}'"`);
-      await d.execAsync('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY NOT NULL, v TEXT NOT NULL)');
-      return d;
+      const open = async () => {
+        const d = await SQLite.openDatabaseAsync('bloom.db');
+        try {
+          await d.execAsync(`PRAGMA key = "x'${await dbKey()}'"`);
+          await d.execAsync('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY NOT NULL, v TEXT NOT NULL)');
+          return d;
+        } catch (e) {
+          await d.closeAsync().catch(() => {});
+          throw e;
+        }
+      };
+      try {
+        return await open();
+      } catch {
+        // The file can't be read with this phone's key (e.g. restored from a
+        // backup of another phone). Set it aside and start a clean database,
+        // instead of failing on every save.
+        try {
+          new File(Paths.document, 'SQLite', 'bloom.db').move(new File(Paths.document, 'SQLite', `bloom-unreadable-${Date.now()}.db`));
+        } catch {
+          await SQLite.deleteDatabaseAsync('bloom.db').catch(() => {});
+        }
+        return open();
+      }
     })();
   }
   return dbp;

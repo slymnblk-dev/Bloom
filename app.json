@@ -18,7 +18,8 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.bloom.cycle"
+      "package": "app.bloom.cycle",
+      "allowBackup": false
     },
     "web": {
       "favicon": "./assets/favicon.png",

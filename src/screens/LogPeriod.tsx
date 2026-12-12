@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
@@ -29,8 +29,12 @@ export default function LogPeriod() {
   const t = useTheme();
   const { s, dispatch } = useStore();
   const insets = useSafeAreaInsets();
-  const existing = s.logs[s.today] ?? emptyLog();
-  const [mode, setMode] = useState<PeriodMode>(() => defaultMode(cycleInfo(s.cycle, s.today), s.cycle, s.today));
+  const { date: param } = useLocalSearchParams<{ date?: string }>();
+  // Any past day can be logged; future dates fall back to today.
+  const date = param && /^\d{4}-\d{2}-\d{2}$/.test(param) && param <= s.today ? param : s.today;
+  const isToday = date === s.today;
+  const existing = s.logs[date] ?? emptyLog();
+  const [mode, setMode] = useState<PeriodMode>(() => defaultMode(cycleInfo(s.cycle, date), s.cycle, date));
   const [flow, setFlow] = useState(existing.flow ?? 2);
   const [sym, setSym] = useState<string[]>(existing.symptoms);
   const [skin, setSkin] = useState<string[]>(existing.skin);
@@ -40,7 +44,7 @@ export default function LogPeriod() {
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   const save = () => {
-    dispatch({ type: 'savePeriod', date: s.today, mode, flow, symptoms: sym, skin });
+    dispatch({ type: 'savePeriod', date, mode, flow, symptoms: sym, skin });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setSaved(true);
   };
@@ -61,11 +65,11 @@ export default function LogPeriod() {
               </Svg>
             </Breathe>
           </Rise>
-          <Rise delay={50}><Text style={{ fontFamily: F.serif, fontSize: 38, lineHeight: 39.9, color: t.ink, textAlign: 'center' }}>{DONE[mode][0]}</Text></Rise>
+          <Rise delay={50}><Text style={{ fontFamily: F.serif, fontSize: 38, lineHeight: 39.9, color: t.ink, textAlign: 'center' }}>{isToday ? DONE[mode][0] : mode === 0 ? 'Period start saved.' : DONE[mode][0]}</Text></Rise>
           <Rise delay={100}><Text style={{ fontSize: 15, fontFamily: F[600], color: t.muted, lineHeight: 21.75, textAlign: 'center' }}>{DONE[mode][1]}</Text></Rise>
         </View>
         <Tap accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[st.cta, { bottom, backgroundColor: t.action }]}>
-          <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onAction }}>Back to today</Text>
+          <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onAction }}>{isToday ? 'Back to today' : 'Back'}</Text>
         </Tap>
       </View>
     );
@@ -78,11 +82,11 @@ export default function LogPeriod() {
         <Tap accessibilityRole="button" accessibilityLabel="Close" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[st.close, { backgroundColor: t.card, borderColor: t.line }]}>
           <Icon name="close" size={18} color={t.ink} width={2} />
         </Tap>
-        <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted }}>{shortDay(s.today)}</Text>
+        <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted }}>{shortDay(date)}</Text>
         <View style={{ width: 44 }} />
       </Rise>
       <Rise delay={50} style={{ paddingTop: 16, paddingHorizontal: 24 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 37.8, color: t.ink }}>Log <Text style={{ fontFamily: F.serifItalic }}>today</Text></Text>
+        <Text accessibilityRole="header" style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 37.8, color: t.ink }}>Log <Text style={{ fontFamily: F.serifItalic }}>{isToday ? 'today' : `${shortDay(date).split(', ')[1]}`}</Text></Text>
       </Rise>
       <Rise delay={100} style={[st.seg, { backgroundColor: t.card, borderColor: t.line }]}>
         {MODES.map((label, k) => {
@@ -111,7 +115,7 @@ export default function LogPeriod() {
         </View>
       </Rise>
       <Rise delay={250} style={st.section}>
-        <Text style={[LABEL, { color: t.muted }]}>Skin today</Text>
+        <Text style={[LABEL, { color: t.muted }]}>{isToday ? 'Skin today' : 'Skin'}</Text>
         <View style={st.wrap}>
           {SKIN.map((c) => <Chip key={c} label={c} on={skin.includes(c)} tint={t.tintPeriod} ink={t.onTintPeriod} onPress={() => toggle(skin, setSkin, c)} />)}
         </View>

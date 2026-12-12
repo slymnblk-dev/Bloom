@@ -1,7 +1,7 @@
 // Profile (+ delete sheet), Reminders, Export: match boards Profile, ProfileDelete,
 // Reminders, Export (+ Dark).
-import React, { useRef, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Linking, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
 import Animated, { Easing, FadeIn, SlideInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -10,9 +10,10 @@ import { useStore } from '@/state/store';
 import { MONTHS, parts } from '@/lib/dates';
 import { COPY, onCount } from '@/lib/reminders';
 import { buildCsv } from '@/lib/exportCsv';
-import { askPermission } from '@/lib/notify';
+import { askPermission, permissionGranted } from '@/lib/notify';
 import { EXTRA, Icon, PathIcon } from '@/ui/Icon';
 import { AvatarFace } from '@/ui/Avatar';
+import { LIFE } from './Onboarding';
 import { Breathe, Float, Rise, Tap } from '@/ui/motion';
 import { BackBtn, Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
 
@@ -100,7 +101,8 @@ export function Profile() {
               value={`${cycleLength} days`} right={edit === 'cycle' ? <Stepper value={cycleLength} unit="days" min={15} max={60} onChange={(v) => dispatch({ type: 'settings', cycleLength: v })} /> : undefined} />
             <Row label="Period length" onPress={() => setEdit(edit === 'period' ? null : 'period')}
               value={`${periodLength} days`} right={edit === 'period' ? <Stepper value={periodLength} unit="days" min={1} max={10} onChange={(v) => dispatch({ type: 'settings', periodLength: v })} /> : undefined} />
-            <Row label="Irregular cycle" value={s.irregular ? 'On' : 'Off'} last onPress={() => dispatch({ type: 'patch', patch: { irregular: !s.irregular } })} />
+            <Row label="Irregular cycle" value={s.irregular ? 'On' : 'Off'} onPress={() => dispatch({ type: 'patch', patch: { irregular: !s.irregular } })} />
+            <Row label="Life stage" value={LIFE[s.lifeStage][0]} last onPress={() => router.push('/body')} />
           </Group>
         </Rise>
         <Rise delay={150}>
@@ -210,9 +212,11 @@ export function RemindersScreen() {
     ['daily', 'Daily check-in', `Every day at ${r.dailyTime}`, t.tintLut, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],
     ['workout', 'Workout of the day', 'Mornings at 08:00', t.tintFoll, 'M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12'],
   ];
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => { permissionGranted().then((g) => setBlocked(!g)).catch(() => {}); }, []);
   const toggle = async (k: keyof typeof r) => {
     const on = !r[k];
-    if (on && !(await askPermission())) return; // she said no in the phone settings
+    if (on && !(await askPermission())) { setBlocked(true); return; } // she said no in the phone settings
     dispatch({ type: 'patch', patch: { reminders: { ...r, [k]: on } } });
   };
   return (
@@ -221,6 +225,13 @@ export function RemindersScreen() {
       <Rise delay={50} style={{ paddingTop: 20, paddingHorizontal: 24 }}>
         <Text style={{ fontFamily: F.serif, fontSize: 40, lineHeight: 42, color: t.ink }}>Gentle <Text style={{ fontFamily: F.serifItalic }}>nudges</Text>, never nagging.</Text>
       </Rise>
+      {blocked && (
+        <Tap accessibilityRole="button" onPress={() => Linking.openSettings().catch(() => {})}
+          style={{ marginTop: 14, marginHorizontal: 16, padding: 14, borderRadius: 16, backgroundColor: t.card, borderWidth: 1, borderColor: t.panelLine, gap: 2 }}>
+          <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>Notifications are off for Bloom</Text>
+          <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>Reminders can't arrive. Tap to open phone settings.</Text>
+        </Tap>
+      )}
       <Rise delay={100} style={[st.preview, { backgroundColor: t.action }]}>
         <Svg width={34} height={34} viewBox="0 0 34 34" style={{ flexShrink: 0 }}>
           <Circle cx={12} cy={12} r={9} fill={t.accent} /><Circle cx={22} cy={12} r={9} fill={t.phase.follicular} opacity={0.85} />
