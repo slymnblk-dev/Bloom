@@ -62,7 +62,7 @@ export default function Today() {
           <View style={{ gap: 2 }}>
             <Text style={[st.caption, { color: t.muted }]}>{longDay(s.today)}</Text>
             <Text style={[st.greet, { color: t.ink }]}>
-              {s.name ? <>Hello, <Text style={st.greetName}>{s.name}</Text></> : <>Hello <Text style={st.greetName}>there</Text></>}
+              {s.name ? 'Hello, ' : 'Hello '}<Text style={st.greetName}>{s.name || 'there'}</Text>
             </Text>
           </View>
           <Tap accessibilityRole="link" accessibilityLabel="Profile" onPress={() => router.push('/profile')} style={[st.avatar, { backgroundColor: t.tintLut }]}>

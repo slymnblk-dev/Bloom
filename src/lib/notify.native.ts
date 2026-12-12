@@ -5,6 +5,7 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { useStore } from '@/state/store';
 import { plan } from './reminders';
+import { tr } from '@/i18n';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
@@ -30,7 +31,7 @@ export async function askPermission(): Promise<boolean> {
 
 export function useReminderSync() {
   const { s } = useStore();
-  const key = JSON.stringify([s.reminders, s.cycle, s.today, s.onboarded]);
+  const key = JSON.stringify([s.reminders, s.cycle, s.today, s.onboarded, s.lang, s.lifeStage]);
   useEffect(() => {
     if (!s.onboarded) return;
     (async () => {
@@ -43,7 +44,7 @@ export function useReminderSync() {
         const trigger: Notifications.NotificationTriggerInput = p.daily
           ? { type: Notifications.SchedulableTriggerInputTypes.DAILY, hour: h, minute: m }
           : { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(`${p.date}T${p.time}:00`) };
-        await Notifications.scheduleNotificationAsync({ identifier: p.id, content: { title: p.title, body: p.body }, trigger: { ...trigger, channelId: 'reminders' } as Notifications.NotificationTriggerInput });
+        await Notifications.scheduleNotificationAsync({ identifier: p.id, content: { title: tr(p.title), body: tr(p.body) }, trigger: { ...trigger, channelId: 'reminders' } as Notifications.NotificationTriggerInput });
       }
     })().catch(() => {});
   }, [key]);

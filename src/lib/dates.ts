@@ -1,5 +1,7 @@
 // Calendar dates as 'YYYY-MM-DD' strings. All math is done in UTC so a
 // date never shifts by a day because of the phone's time zone.
+import { getLang } from '@/i18n';
+
 export type ISODate = string;
 
 const DAY = 86400000;
@@ -29,6 +31,8 @@ export function localISO(d: Date): ISODate {
 }
 
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const MONTHS_DE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const WD_DE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 /** 0 = Monday ... 6 = Sunday */
@@ -44,12 +48,14 @@ export function parts(s: ISODate) {
 /** "Wednesday, 9 December" */
 export function longDay(s: ISODate): string {
   const p = parts(s);
+  if (getLang() === 'de') return `${WD_DE[p.wd]}, ${p.d}. ${MONTHS_DE[p.m]}`;
   return `${WEEKDAYS[p.wd]}, ${p.d} ${MONTHS[p.m]}`;
 }
 
 /** "Wed, 9 December" */
 export function shortDay(s: ISODate): string {
   const p = parts(s);
+  if (getLang() === 'de') return `${WD_DE[p.wd].slice(0, 2)}., ${p.d}. ${MONTHS_DE[p.m]}`;
   return `${WEEKDAYS[p.wd].slice(0, 3)}, ${p.d} ${MONTHS[p.m]}`;
 }
 

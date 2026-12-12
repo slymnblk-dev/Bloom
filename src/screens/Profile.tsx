@@ -15,6 +15,9 @@ import { askPermission, permissionGranted } from '@/lib/notify';
 import { EXTRA, Icon, PathIcon } from '@/ui/Icon';
 import { AvatarFace } from '@/ui/Avatar';
 import { LIFE } from './Onboarding';
+import { getLang } from '@/i18n';
+
+const LANG_LABEL = { auto: 'Auto', en: 'English', de: 'Deutsch' } as const;
 import { Breathe, Float, Rise, Tap } from '@/ui/motion';
 import { BackBtn, Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
 
@@ -121,7 +124,7 @@ export function Profile() {
                 return (
                   <Tap key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => dispatch({ type: 'theme', themeName: k })}
                     style={[st.seg, on && { backgroundColor: t.action }]}>
-                    <Text style={{ fontSize: 14, fontFamily: F[800], color: on ? t.onAction : t.ink }}>{k[0].toUpperCase() + k.slice(1)}</Text>
+                    <Text style={{ fontSize: 14, fontFamily: F[800], color: on ? t.onAction : t.ink }}>{(getLang() === 'de' ? { light: 'Hell', dark: 'Dunkel', auto: 'Auto' } : { light: 'Light', dark: 'Dark', auto: 'Auto' })[k]}</Text>
                   </Tap>
                 );
               })}
@@ -129,6 +132,12 @@ export function Profile() {
           </Group>
         </Rise>
         <Rise delay={250}>
+          <Group title="Language">
+            <Row label="Language" value={LANG_LABEL[s.lang]} last
+              onPress={() => dispatch({ type: 'patch', patch: { lang: s.lang === 'auto' ? 'en' : s.lang === 'en' ? 'de' : 'auto' } })} />
+          </Group>
+        </Rise>
+        <Rise delay={275}>
           <Group title="Privacy & data">
             <Row label="Export my data" onPress={() => router.push('/export')} />
             <Row label="Delete all my data" danger last onPress={() => setDel(true)} />

@@ -1,5 +1,6 @@
 // App state + actions. Saved on the phone after every change (encrypted SQLite;
 // browser storage in the web preview). Demo links (?demo=...) never save.
+import { LangSetting, resolveLang, setLang } from '@/i18n';
 import React, { createContext, useContext, useEffect, useMemo, useReducer, useState } from 'react';
 import { AppState as RNAppState, Platform } from 'react-native';
 import { CycleData, PeriodMode, applyPeriodLog, removePeriod } from '@/lib/cycle';
@@ -28,6 +29,7 @@ export interface AppState {
   name: string;
   today: ISODate;
   themeName: 'light' | 'dark' | 'auto';
+  lang: LangSetting;
   onboarded: boolean;
   goals: string[];
   avatar: AvatarLook;
@@ -63,7 +65,7 @@ const ALL_SPACES: Record<SpaceKey, boolean> = { work: true, food: true, skin: tr
 /** A brand-new user: onboarding first. */
 export function freshState(today: ISODate): AppState {
   return {
-    name: '', today, themeName: 'light', onboarded: false, goals: [], avatar: { tone: 1, style: 'long', hair: 1 },
+    name: '', today, themeName: 'light', lang: 'auto', onboarded: false, goals: [], avatar: { tone: 1, style: 'long', hair: 1 },
     lifeStage: 0, irregular: false, backup: false, plan: null,
     reminders: { period: true, fertile: false, daily: true, workout: false, dailyTime: '20:00' },
     cycle: { periodStarts: [], periodEnds: [], settings: { cycleLength: 28, periodLength: 5 } },
@@ -86,7 +88,7 @@ type Action =
   | { type: 'dismissTip' }
   | { type: 'theme'; themeName: 'light' | 'dark' | 'auto' }
   | { type: 'space'; key: SpaceKey; on: boolean }
-  | { type: 'patch'; patch: Partial<Pick<AppState, 'name' | 'goals' | 'avatar' | 'lifeStage' | 'irregular' | 'backup' | 'plan' | 'reminders'>> }
+  | { type: 'patch'; patch: Partial<Pick<AppState, 'name' | 'goals' | 'avatar' | 'lifeStage' | 'irregular' | 'backup' | 'plan' | 'reminders' | 'lang'>> }
   | { type: 'settings'; cycleLength?: number; periodLength?: number }
   | { type: 'setCycle'; lastStart: ISODate | null; cycleLength: number }
   | { type: 'finishOnboarding' }
@@ -186,7 +188,7 @@ export function reducer(s: AppState, a: Action): AppState {
       return { ...s, foodDone: { ...s.foodDone, [s.today]: cur.includes(a.i) ? cur.filter((x) => x !== a.i) : [...cur, a.i] } };
     }
     case 'reset':
-      return { ...freshState(s.today), themeName: s.themeName };
+      return { ...freshState(s.today), themeName: s.themeName, lang: s.lang };
   }
 }
 
@@ -230,9 +232,10 @@ function linkState(): AppState | null {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return null;
   const q = new URLSearchParams(window.location.search);
   const theme = q.get('theme') ?? undefined;
-  if (q.get('fresh') === '1') return { ...freshState(q.get('now') ?? '2026-12-09'), themeName: theme === 'dark' ? 'dark' : 'light' };
-  if (!['demo', 'now', 'theme', 'spaces', 'tip', 'cycles'].some((k) => q.has(k))) return null;
-  return demoState({ demo: q.get('demo') ?? undefined, now: q.get('now') ?? undefined, theme, spaces: q.get('spaces') ?? undefined, tip: q.get('tip') === '1', cycles: q.get('cycles') ?? undefined });
+  const lang: LangSetting = q.get('lang') === 'de' ? 'de' : q.get('lang') === 'auto' ? 'auto' : 'en';
+  if (q.get('fresh') === '1') return { ...freshState(q.get('now') ?? '2026-12-09'), themeName: theme === 'dark' ? 'dark' : 'light', lang };
+  if (!['demo', 'now', 'theme', 'spaces', 'tip', 'cycles', 'lang'].some((k) => q.has(k))) return null;
+  return { ...demoState({ demo: q.get('demo') ?? undefined, now: q.get('now') ?? undefined, theme, spaces: q.get('spaces') ?? undefined, tip: q.get('tip') === '1', cycles: q.get('cycles') ?? undefined }), lang };
 }
 
 /** Loads saved data; unreadable data is kept aside (never deleted) and the app starts fresh. */
@@ -262,6 +265,7 @@ export function StoreProvider({ children, init }: { children: React.ReactNode; i
 
 function Live({ initial, persist, children }: { initial: AppState; persist: boolean; children: React.ReactNode }) {
   const [s, dispatch] = useReducer(reducer, initial);
+  setLang(resolveLang(s.lang)); // before children render, so all text matches
   useEffect(() => {
     if (persist) storage.save(serialize(s)).catch(() => {});
   }, [s]);
