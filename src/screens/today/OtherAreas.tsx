@@ -8,12 +8,11 @@ import { Text } from '@/ui/Text';
 import { F, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 import { cycleInfo } from '@/lib/cycle';
-import { PHASES, SKIN_HUB } from '@/lib/content';
+import { PHASES } from '@/lib/content';
 import { MEALS, WHY_MOVE, WORKOUTS } from '@/lib/plans';
-import { ENERGY_TIP, HabitIcon, isDone, streak, titleOf, todoTab } from '@/lib/habits';
+import { ENERGY_TIP, todoTab } from '@/lib/habits';
 import { Icon, IconName } from '@/ui/Icon';
 import { Float, Tap } from '@/ui/motion';
-import { useHabitsToday } from '../Spaces';
 import { AreaHero, CheckRow, LABEL, SectionHead, Sparkle, Tint, st, useTints } from './parts';
 import { skinPattern } from '@/lib/skin';
 import { moveOn } from '@/lib/daySummary';
@@ -151,42 +150,8 @@ export function EatArea() {
   );
 }
 
-const HABIT_ICON: Record<HabitIcon, IconName> = { water: 'habit', work: 'work', pen: 'habit', skin: 'sparkle', moon: 'habit', habit: 'habit' };
 
-export function HabitsArea() {
-  const t = useTheme();
-  const tints = useTints();
-  const { s, dispatch } = useStore();
-  const phase = usePhase();
-  const { gentle, done, total } = useHabitsToday();
-  const tip = phase === 'luteal' || phase === 'period' ? `${phase === 'luteal' ? 'Luteal' : 'Period'} days: goals are lighter and your streaks stay safe.` : 'On low-energy days, goals get lighter and streaks stay safe.';
-  const pct = total ? Math.round((done.length / total) * 100) : 0;
-  const tintOf = { lut: tints.lut, foll: tints.move, ov: tints.eat, period: tints.skin };
-  return (
-    <>
-      <AreaHero tint={tints.lut} label="Habits · today" title={`${done.length} of ${total} done`} line={tip}>
-        <View style={[a.track, { backgroundColor: t.card }]}><View style={[a.fill, { width: `${pct}%`, backgroundColor: t.phase.luteal }]} /></View>
-      </AreaHero>
-      <View style={[st.list, { marginTop: 12 }]}>
-        {s.habits.map((h) => {
-          const on = isDone(h, s.habitLog, s.today, gentle);
-          const n = streak(h, s.habitLog, s.today, s.gentle, s.cycle);
-          const tn = tintOf[h.tint];
-          const goal = h.goal ? (gentle && h.gentleGoal ? h.gentleGoal : h.goal) : 1;
-          return (
-            <CheckRow key={h.id} title={titleOf(h, gentle)} sub={n ? `${n}-day streak` : 'New · start today'} on={on} fill={t.ink} mark={t.bg}
-              icon={{ name: HABIT_ICON[h.icon], bg: tn.bg, color: tn.chip }}
-              onPress={() => dispatch({ type: 'habit', id: h.id, value: on ? 0 : goal })} />
-          );
-        })}
-        <Tap accessibilityRole="link" onPress={() => router.push('/habits')} style={[a.add, { borderColor: t.check }]}>
-          <Icon name="plus" size={16} color={t.muted} width={2.2} />
-          <Text style={{ fontSize: 14, fontFamily: F[800], color: t.muted }}>Add or edit habits</Text>
-        </Tap>
-      </View>
-    </>
-  );
-}
+export { HabitsGrid as HabitsArea } from './HabitsGrid';
 
 export function TodosArea() {
   const t = useTheme();

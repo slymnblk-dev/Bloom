@@ -321,6 +321,14 @@ def flows(page, base):
     def habit_today():
         go('/habits?demo=luteal'); page.get_by_label('Journal', exact=True).click(); see('4 of 5')
         page.get_by_label('Today', exact=True).click(); page.get_by_role('tab', name='Habits', exact=True).click(); see('4 of 5 done')
+    def habit_grid():
+        go('/?demo=luteal'); page.get_by_role('tab', name='Habits', exact=True).click(); see('3 of 5 done'); see('7 – 13 Dec')
+        page.get_by_label('Journal, Wednesday 9 December', exact=True).click(); see('4 of 5 done')
+        see('6-day streak'); page.get_by_label('Journal, Monday 7 December', exact=True).click(); see('2-day streak')
+        assert page.get_by_label('Journal, Friday 11 December', exact=True).is_disabled(), 'future days are locked'
+        page.get_by_role('tab', name='Month', exact=True).click(); see('December')
+        page.get_by_label('Journal, Tuesday 1 December', exact=True).wait_for(timeout=5000)
+        page.get_by_label('Edit habits', exact=True).click(); see('Gentle mode')
     def todo_add():
         go('/todos?demo=luteal'); page.get_by_label('New task').fill('Buy flowers'); page.get_by_label('Add task', exact=True).click(); see('Buy flowers')
         page.get_by_label('Today', exact=True).click(); page.get_by_role('tab', name='To-dos', exact=True).click(); see('4 left')
@@ -354,7 +362,7 @@ def flows(page, base):
     only = os.environ.get('FLOWS')
     for name, fn in [('Log a past day from Calendar, then edit it', past_log), ('Remove a wrong period (two taps)', remove_period), ('Pregnant: predictions pause', stage_pregnant), ('Irregular cycle: "about" wording', irregular), ('Workout: swap, save, play to the end', workout), ('Player timer counts down and pauses', player_pause), ('Food: tick one, done', food),
                      ('Insights: empty until 2 cycles, then stats', insights_flow), ('Spaces: turn one off, its area leaves Today', spaces_toggle), ('Today: switch areas, tick a pick', area_switch),
-                     ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Skin tools open from Today', steps), ('Edit, reorder, delete + undo a habit', habit_edit), ('Take a glass back', glass_back), ('Edit task energy + day, delete + undo', todo_edit), ('Done tasks: clear + undo', todo_done_clear), ('Shelf: edit + remove + undo', shelf_edit), ('Past day: fix habits from Calendar', past_habit), ('Own activity: add, remove + undo, from Today and Calendar', own_activity), ('Past day: food + skin diary from Calendar', past_food_skin), ('Language: pick from a list', language_pick), ('Reminder time: pick hour and minutes', reminder_time), ('Shelf: add product, Night tab filters', shelf),
+                     ('Habit tick updates Today', habit_today), ('Habit grid: tick today + past day, future locked, month view', habit_grid), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Skin tools open from Today', steps), ('Edit, reorder, delete + undo a habit', habit_edit), ('Take a glass back', glass_back), ('Edit task energy + day, delete + undo', todo_edit), ('Done tasks: clear + undo', todo_done_clear), ('Shelf: edit + remove + undo', shelf_edit), ('Past day: fix habits from Calendar', past_habit), ('Own activity: add, remove + undo, from Today and Calendar', own_activity), ('Past day: food + skin diary from Calendar', past_food_skin), ('Language: pick from a list', language_pick), ('Reminder time: pick hour and minutes', reminder_time), ('Shelf: add product, Night tab filters', shelf),
                      ('Pattern waits for enough logs', pattern_empty), ('Small phone (iPhone SE): onboarding works, nothing hidden behind Save', small_phone), ('Delete: short press does nothing, hold deletes, start fresh', delete_all), ('Edit name -> Today greets her', name_and_theme),
                      ('Change cycle length in Profile', cycle_length), ('Full onboarding -> Today with day 4, tip, chosen areas', onboarding), ('Goals need at least one pick', goals_required),
                      ('Skip onboarding -> Today without predictions', skip), ('Data survives a reload', saved_after_reload), ('Damaged data: app still opens, data kept aside', damaged_data),('Mood + high energy saved from the log', mood), ('Log period -> Today shows day 1', log_period), ('Smart default: No period mid-cycle', no_period),

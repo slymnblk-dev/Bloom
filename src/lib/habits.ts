@@ -111,3 +111,20 @@ export function todoDay(due: ISODate | undefined, today: ISODate): DayPick | nul
   for (const k of ['tomorrow', 'weekend', 'nextweek'] as DayPick[]) if (dueFor(k, today) === due) return k;
   return null;
 }
+
+// ---- Habit grid days (Today → Habits) -------------------------------------------
+/** Monday … Sunday of the week that holds `today`. */
+export function weekOf(today: ISODate): ISODate[] {
+  const back = (parts(today).wd + 6) % 7; // Mon = 0
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i - back));
+}
+
+/** This month as calendar cells, Monday first; null = empty cell. */
+export function monthCells(today: ISODate): (ISODate | null)[] {
+  const first = `${today.slice(0, 8)}01` as ISODate;
+  const lead = (parts(first).wd + 6) % 7;
+  const cells: (ISODate | null)[] = Array(lead).fill(null);
+  for (let d = first; d.slice(0, 7) === today.slice(0, 7); d = addDays(d, 1)) cells.push(d);
+  while (cells.length % 7) cells.push(null);
+  return cells;
+}

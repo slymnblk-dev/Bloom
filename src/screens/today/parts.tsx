@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from '@/ui/Text';
 import { F, useTheme } from '@/theme/theme';
-import { Icon, IconName } from '@/ui/Icon';
+import { Icon, IconName, PathIcon } from '@/ui/Icon';
 import { Tap } from '@/ui/motion';
 
 export const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
@@ -56,13 +56,13 @@ export function Tick({ on, fill, mark }: { on: boolean; fill: string; mark: stri
 }
 
 /** A tickable row: title + small line, optional icon circle on the left. */
-export function CheckRow({ title, sub, on, onPress, fill, mark, icon, strike = false }: { title: string; sub: string; on: boolean; onPress: () => void; fill: string; mark: string; icon?: { name: IconName; bg: string; color: string }; strike?: boolean }) {
+export function CheckRow({ title, sub, on, onPress, fill, mark, icon, strike = false }: { title: string; sub: string; on: boolean; onPress: () => void; fill: string; mark: string; icon?: { name?: IconName; path?: string; bg: string; color: string }; strike?: boolean }) {
   const t = useTheme();
   return (
     <Tap accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={title} onPress={onPress}
       style={[st.row, { backgroundColor: t.card, borderColor: t.line }, icon ? st.rowIcon : st.rowPlain]}>
       {!icon && <Tick on={on} fill={fill} mark={mark} />}
-      {icon && <View style={[st.circle34, { backgroundColor: icon.bg }]}><Icon name={icon.name} size={18} color={icon.color} /></View>}
+      {icon && <View style={[st.circle34, { backgroundColor: icon.bg }]}>{icon.path ? <PathIcon d={icon.path} size={18} color={icon.color} /> : <Icon name={icon.name ?? 'habit'} size={18} color={icon.color} />}</View>}
       <View style={{ flex: 1, gap: 1 }}>
         <Text style={{ fontSize: 14, fontFamily: F[800], color: strike && on ? t.muted : t.ink, textDecorationLine: strike && on ? 'line-through' : 'none' }}>{title}</Text>
         <Text style={{ fontSize: 12, fontFamily: F[600], color: t.muted }}>{sub}</Text>
