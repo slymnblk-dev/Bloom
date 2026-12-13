@@ -14,6 +14,9 @@ export const COPY = {
   workout: 'Your workout for today is ready.',
 };
 
+/** "HH:MM" picked in the app; anything else falls back. */
+export const okTime = (x: string | undefined, fallback: string) => (x && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) ? x : fallback);
+
 export function plan(s: AppState): Planned[] {
   const out: Planned[] = [];
   const r = s.reminders;
@@ -21,16 +24,16 @@ export function plan(s: AppState): Planned[] {
   const rules = stageRules(s.lifeStage);
   if (r.period && rules.predict && i && !i.late) {
     const d = addDays(i.nextPeriod, -2);
-    if (d > s.today) out.push({ id: 'period', title: 'Bloom', body: COPY.period, date: d, time: '09:00', daily: false });
+    if (d > s.today) out.push({ id: 'period', title: 'Bloom', body: COPY.period, date: d, time: okTime(r.periodTime, '09:00'), daily: false });
   }
   if (r.fertile && rules.fertile && i) {
     const ov = ovulationDay(i.cycleLength, i.periodLength);
     let d = addDays(i.lastStart, ov - 1);
     if (d <= s.today) d = addDays(d, i.cycleLength);
-    out.push({ id: 'fertile', title: 'Bloom', body: COPY.fertile, date: d, time: '09:00', daily: false });
+    out.push({ id: 'fertile', title: 'Bloom', body: COPY.fertile, date: d, time: okTime(r.fertileTime, '09:00'), daily: false });
   }
-  if (r.daily) out.push({ id: 'daily', title: 'Bloom', body: COPY.daily, time: r.dailyTime, daily: true });
-  if (r.workout) out.push({ id: 'workout', title: 'Bloom', body: COPY.workout, time: '08:00', daily: true });
+  if (r.daily) out.push({ id: 'daily', title: 'Bloom', body: COPY.daily, time: okTime(r.dailyTime, '20:00'), daily: true });
+  if (r.workout) out.push({ id: 'workout', title: 'Bloom', body: COPY.workout, time: okTime(r.workoutTime, '08:00'), daily: true });
   return out;
 }
 

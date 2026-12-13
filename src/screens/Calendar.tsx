@@ -18,6 +18,7 @@ import { IconName } from '@/ui/Icon';
 import { habitsOn, mealOn, moveOn } from '@/lib/daySummary';
 import { pickDay } from '@/state/useDay';
 import { ActivitySheet } from '@/ui/ActivitySheet';
+import { useUndo } from '@/ui/Undo';
 
 export default function Calendar() {
   const t = useTheme();
@@ -30,6 +31,7 @@ export default function Calendar() {
   const [ym, setYm] = useState({ y: tp.y, m: tp.m });
   const [sel, setSel] = useState(start);
   const [activity, setActivity] = useState(false);
+  const undo = useUndo();
   // Already open (tab kept alive): follow a new ?day= too.
   useEffect(() => {
     if (!day) return;
@@ -151,7 +153,12 @@ export default function Calendar() {
             />
           </View>
           {covering && !future && (
-            <Tap accessibilityRole="button" onPress={() => { if (confirm) { dispatch({ type: 'removePeriod', start: covering }); setConfirm(false); } else setConfirm(true); }}
+            <Tap accessibilityRole="button" onPress={() => {
+              if (!confirm) return setConfirm(true);
+              const before = s.cycle;
+              dispatch({ type: 'removePeriod', start: covering }); setConfirm(false);
+              undo.show('Period removed', () => dispatch({ type: 'restoreCycle', cycle: before }));
+            }}
               style={[st.act, { alignSelf: 'flex-start', backgroundColor: t.card, borderWidth: 1, borderColor: t.panelLine }]}>
               <Text style={{ fontSize: 13, fontFamily: F[800], color: t.danger }}>{confirm ? 'Tap again to remove' : 'Remove this period'}</Text>
             </Tap>

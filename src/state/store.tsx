@@ -23,7 +23,7 @@ export interface DayLog {
 }
 
 export interface AvatarLook { tone: number; style: 'long' | 'bob' | 'curly' | 'bun'; hair: number }
-export interface Reminders { period: boolean; fertile: boolean; daily: boolean; workout: boolean; dailyTime: string }
+export interface Reminders { period: boolean; fertile: boolean; daily: boolean; workout: boolean; dailyTime: string; periodTime?: string; fertileTime?: string; workoutTime?: string }
 
 export interface AppState {
   name: string;
@@ -70,7 +70,7 @@ export function freshState(today: ISODate): AppState {
   return {
     name: '', today, themeName: 'light', lang: 'auto', onboarded: false, goals: [], avatar: { tone: 1, style: 'long', hair: 1 },
     lifeStage: 0, irregular: false, backup: false, plan: null,
-    reminders: { period: true, fertile: false, daily: true, workout: false, dailyTime: '20:00' },
+    reminders: { period: true, fertile: false, daily: true, workout: false, dailyTime: '20:00', periodTime: '09:00', fertileTime: '09:00', workoutTime: '08:00' },
     cycle: { periodStarts: [], periodEnds: [], settings: { cycleLength: 28, periodLength: 5 } },
     logs: {}, spaces: { ...NO_SPACES }, firstDay: false,
     skin: {}, routine: {}, shelf: [], shareAnon: false,
@@ -88,6 +88,7 @@ type Action =
   | { type: 'note'; date: ISODate; note: string }
   | { type: 'savePeriod'; date: ISODate; mode: PeriodMode; flow?: number; symptoms: string[]; skin: string[] }
   | { type: 'removePeriod'; start: ISODate }
+  | { type: 'restoreCycle'; cycle: CycleData }
   | { type: 'dismissTip' }
   | { type: 'theme'; themeName: 'light' | 'dark' | 'auto' }
   | { type: 'space'; key: SpaceKey; on: boolean }
@@ -147,6 +148,8 @@ export function reducer(s: AppState, a: Action): AppState {
     }
     case 'removePeriod':
       return { ...s, cycle: removePeriod(s.cycle, a.start) };
+    case 'restoreCycle': // Undo after removing a period
+      return { ...s, cycle: a.cycle };
     case 'dismissTip':
       return { ...s, firstDay: false };
     case 'theme':

@@ -295,6 +295,14 @@ def flows(page, base):
         page.locator('[role=checkbox] >> visible=true').first.click(); tap('Done'); see('Tue, 8'); page.get_by_label('Food, 1 of 3 tried', exact=True).wait_for(timeout=5000)
         page.locator('[aria-label^="Skin, "] >> visible=true').first.click(); see('that day?'); page.get_by_label('Glowing', exact=True).click(); tap('Save'); see('logged')
         tap('Back to calendar'); see('Tue, 8'); page.get_by_label('Skin, Logged', exact=True).wait_for(timeout=5000)
+    def language_pick():
+        go('/profile?demo=luteal'); page.locator('[aria-label^="Language, "]').first.click(); see('Same as your phone')
+        page.get_by_label('Deutsch', exact=True).click(); see('Sprache')
+        page.locator('[aria-label$=", Deutsch"]').first.click(); page.get_by_label('English', exact=True).click(); see('Language')
+    def reminder_time():
+        go('/reminders?demo=luteal'); page.get_by_label('Workout of the day time, 08:00', exact=True).click(); see('Reminder')
+        page.get_by_label('Less hour', exact=True).click(); tap(':30'); tap('Save · 07:30')
+        page.get_by_label('Workout of the day time, 07:30', exact=True).wait_for(timeout=5000)
     def steps():
         go('/?demo=luteal'); tap('Skin'); see('Your pattern'); see('My shelf'); page.get_by_label('Skin diary, Logged today', exact=True).click(); see('How’s your skin')
     def shelf():
@@ -337,6 +345,7 @@ def flows(page, base):
         go('/calendar?demo=luteal'); page.get_by_label('Previous month', exact=True).click(); page.get_by_label('November 17', exact=True).click()
         see('Remove this period'); tap('Remove this period'); see('Tap again to remove'); tap('Tap again to remove')
         page.wait_for_timeout(300); assert page.locator('text="Remove this period" >> visible=true').count() == 0, 'period should be gone'
+        see('Period removed'); page.get_by_label('Undo', exact=True).click(); see('Remove this period')
     def stage_pregnant():
         go('/profile?demo=luteal'); tap('Life stage'); page.get_by_text('Pregnant', exact=True).first.click(); tap('Save'); see('Pregnant')
         page.get_by_label('Back to today', exact=True).first.click(); see('Predictions are paused')
@@ -345,7 +354,7 @@ def flows(page, base):
     only = os.environ.get('FLOWS')
     for name, fn in [('Log a past day from Calendar, then edit it', past_log), ('Remove a wrong period (two taps)', remove_period), ('Pregnant: predictions pause', stage_pregnant), ('Irregular cycle: "about" wording', irregular), ('Workout: swap, save, play to the end', workout), ('Player timer counts down and pauses', player_pause), ('Food: tick one, done', food),
                      ('Insights: empty until 2 cycles, then stats', insights_flow), ('Spaces: turn one off, its area leaves Today', spaces_toggle), ('Today: switch areas, tick a pick', area_switch),
-                     ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Skin tools open from Today', steps), ('Edit, reorder, delete + undo a habit', habit_edit), ('Take a glass back', glass_back), ('Edit task energy + day, delete + undo', todo_edit), ('Done tasks: clear + undo', todo_done_clear), ('Shelf: edit + remove + undo', shelf_edit), ('Past day: fix habits from Calendar', past_habit), ('Own activity: add, remove + undo, from Today and Calendar', own_activity), ('Past day: food + skin diary from Calendar', past_food_skin), ('Shelf: add product, Night tab filters', shelf),
+                     ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Skin tools open from Today', steps), ('Edit, reorder, delete + undo a habit', habit_edit), ('Take a glass back', glass_back), ('Edit task energy + day, delete + undo', todo_edit), ('Done tasks: clear + undo', todo_done_clear), ('Shelf: edit + remove + undo', shelf_edit), ('Past day: fix habits from Calendar', past_habit), ('Own activity: add, remove + undo, from Today and Calendar', own_activity), ('Past day: food + skin diary from Calendar', past_food_skin), ('Language: pick from a list', language_pick), ('Reminder time: pick hour and minutes', reminder_time), ('Shelf: add product, Night tab filters', shelf),
                      ('Pattern waits for enough logs', pattern_empty), ('Small phone (iPhone SE): onboarding works, nothing hidden behind Save', small_phone), ('Delete: short press does nothing, hold deletes, start fresh', delete_all), ('Edit name -> Today greets her', name_and_theme),
                      ('Change cycle length in Profile', cycle_length), ('Full onboarding -> Today with day 4, tip, chosen areas', onboarding), ('Goals need at least one pick', goals_required),
                      ('Skip onboarding -> Today without predictions', skip), ('Data survives a reload', saved_after_reload), ('Damaged data: app still opens, data kept aside', damaged_data),('Mood + high energy saved from the log', mood), ('Log period -> Today shows day 1', log_period), ('Smart default: No period mid-cycle', no_period),

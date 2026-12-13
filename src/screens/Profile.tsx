@@ -16,8 +16,11 @@ import { EXTRA, Icon, PathIcon } from '@/ui/Icon';
 import { AvatarFace } from '@/ui/Avatar';
 import { LIFE } from './Onboarding';
 import { getLang } from '@/i18n';
+import { Label, Seg, Sheet, Stepper as SheetStepper } from '@/ui/Sheet';
+import { okTime } from '@/lib/reminders';
 
 const LANG_LABEL = { auto: 'Auto', en: 'English', de: 'Deutsch' } as const;
+const LANG_SUB = { auto: 'Same as your phone', en: 'English', de: 'Deutsch' } as const;
 import { Breathe, Float, Rise, Tap } from '@/ui/motion';
 import { BackBtn, Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
 
@@ -83,6 +86,7 @@ export function Profile() {
   const { s, dispatch } = useStore();
   const [edit, setEdit] = useState<'cycle' | 'period' | null>(null);
   const [del, setDel] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
   const first = [...s.cycle.periodStarts].sort()[0];
   const since = first ? `Tracking since ${MONTHS[parts(first).m].slice(0, 3)} ${parts(first).y}` : 'Just getting started';
   const spacesOn = 1 + (Object.keys(s.spaces) as (keyof typeof s.spaces)[]).filter((k) => k !== 'ins' && s.spaces[k]).length;
@@ -134,7 +138,7 @@ export function Profile() {
         <Rise delay={250}>
           <Group title="Language">
             <Row label="Language" value={LANG_LABEL[s.lang]} last
-              onPress={() => dispatch({ type: 'patch', patch: { lang: s.lang === 'auto' ? 'en' : s.lang === 'en' ? 'de' : 'auto' } })} />
+              onPress={() => setLangOpen(true)} />
           </Group>
         </Rise>
         <Rise delay={275}>
@@ -145,7 +149,53 @@ export function Profile() {
         </Rise>
       </ScrollView>
       {del && <DeleteSheet onClose={() => setDel(false)} />}
+      {langOpen && <LangSheet onClose={() => setLangOpen(false)} />}
     </View>
+  );
+}
+
+/** Pick a language from a list (not by cycling through taps). */
+function LangSheet({ onClose }: { onClose: () => void }) {
+  const t = useTheme();
+  const { s, dispatch } = useStore();
+  return (
+    <Sheet a="Your " b="language" onClose={onClose}>
+      <View accessibilityRole="radiogroup" style={{ gap: 8 }}>
+        {(['auto', 'en', 'de'] as const).map((k) => {
+          const on = s.lang === k;
+          return (
+            <Tap key={k} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={LANG_LABEL[k]}
+              onPress={() => { dispatch({ type: 'patch', patch: { lang: k } }); onClose(); }}
+              style={[st.rem, { backgroundColor: t.card, borderColor: on ? t.ink : t.line, borderWidth: on ? 1.5 : 1 }]}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink }}>{LANG_LABEL[k]}</Text>
+                {k === 'auto' && <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{LANG_SUB[k]}</Text>}
+              </View>
+              <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: on ? 0 : 1.5, borderColor: t.check, backgroundColor: on ? t.action : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                {on && <Icon name="check" size={14} color={t.onAction} width={3} />}
+              </View>
+            </Tap>
+          );
+        })}
+      </View>
+    </Sheet>
+  );
+}
+
+/** Reminder time: hour − / + and quarter-hour minutes. */
+function TimeSheet({ title, value, onSave, onClose }: { title: string; value: string; onSave: (v: string) => void; onClose: () => void }) {
+  const [h0, m0] = value.split(':').map(Number);
+  const [h, setH] = useState(h0);
+  const [m, setM] = useState(String(Math.round(m0 / 15) * 15 % 60).padStart(2, '0'));
+  const hh = String(h).padStart(2, '0');
+  return (
+    <Sheet a="Reminder " b="time" onClose={onClose}>
+      <Text style={{ fontSize: 15, fontFamily: F[700], marginTop: -6 }}>{title}</Text>
+      <SheetStepper label="Hour" value={h} text={hh} min={0} max={23} onChange={setH} />
+      <Label>Minutes</Label>
+      <Seg value={m} onChange={setM} options={[['00', ':00'], ['15', ':15'], ['30', ':30'], ['45', ':45']]} />
+      <Cta label={`Save · ${hh}:${m}`} arrow={false} onPress={() => { onSave(`${hh}:${m}`); onClose(); }} />
+    </Sheet>
   );
 }
 
@@ -216,11 +266,17 @@ export function RemindersScreen() {
   const t = useTheme();
   const { s, dispatch } = useStore();
   const r = s.reminders;
+  type TimeKey = 'periodTime' | 'fertileTime' | 'dailyTime' | 'workoutTime';
+  const [timeFor, setTimeFor] = useState<[TimeKey, string] | null>(null);
+  const times: Record<string, [TimeKey, string]> = {
+    period: ['periodTime', okTime(r.periodTime, '09:00')], fertile: ['fertileTime', okTime(r.fertileTime, '09:00')],
+    daily: ['dailyTime', okTime(r.dailyTime, '20:00')], workout: ['workoutTime', okTime(r.workoutTime, '08:00')],
+  };
   const rows: [keyof typeof r, string, string, string, string][] = [
     ['period', 'Period coming', '2 days before', t.tintPeriod, 'M12 3s6 6 6 11a6 6 0 0 1-12 0c0-5 6-11 6-11z'],
     ['fertile', 'Fertile window', 'When it starts', t.tintOv, 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2'],
-    ['daily', 'Daily check-in', `Every day at ${r.dailyTime}`, t.tintLut, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],
-    ['workout', 'Workout of the day', 'Mornings at 08:00', t.tintFoll, 'M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12'],
+    ['daily', 'Daily check-in', 'Every day', t.tintLut, 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2'],
+    ['workout', 'Workout of the day', 'Every day', t.tintFoll, 'M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12'],
   ];
   const [blocked, setBlocked] = useState(false);
   useEffect(() => { permissionGranted().then((g) => setBlocked(!g)).catch(() => {}); }, []);
@@ -256,9 +312,16 @@ export function RemindersScreen() {
         {rows.map(([k, a, b, bg, d]) => (
           <View key={k} style={[st.rem, { backgroundColor: t.card, borderColor: t.line }]}>
             <View style={[st.icon44, { backgroundColor: bg }]}><PathIcon d={d} color={t.ink} /></View>
-            <View style={{ gap: 2, flexGrow: 1 }}>
-              <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink }}>{a}</Text>
-              <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{b}</Text>
+            <View style={{ gap: 6, flexGrow: 1, flexShrink: 1, alignItems: 'flex-start' }}>
+              <View style={{ gap: 2 }}>
+                <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink }}>{a}</Text>
+                <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{b}</Text>
+              </View>
+              <Tap accessibilityRole="button" accessibilityLabel={`${a} time, ${times[k][1]}`} onPress={() => setTimeFor(times[k])} hitSlop={6}
+                style={[st.time, { backgroundColor: t.bg, borderColor: t.line }]}>
+                <PathIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2" size={14} color={t.ink} width={2} />
+                <Text style={{ fontSize: 13, fontFamily: F[800], color: t.ink }}>{times[k][1]}</Text>
+              </Tap>
             </View>
             <Tap accessibilityRole="switch" accessibilityLabel={a} accessibilityState={{ checked: !!r[k] }} onPress={() => toggle(k)} style={{ width: 52, height: 44, alignItems: 'center', justifyContent: 'center' }}>
               <Switch on={!!r[k]} trackOff={t.line} trackOn={t.action} knobOff={t.dark ? t.muted : '#FFFFFF'} knobOn={t.accent} />
@@ -266,6 +329,8 @@ export function RemindersScreen() {
           </View>
         ))}
       </Rise>
+      {timeFor && <TimeSheet title={rows.find(([k]) => times[k][0] === timeFor[0])![1]} value={timeFor[1]} onClose={() => setTimeFor(null)}
+        onSave={(v) => dispatch({ type: 'patch', patch: { reminders: { ...r, [timeFor[0]]: v } } })} />}
     </Page>
   );
 }
@@ -340,6 +405,7 @@ const st = StyleSheet.create({
   hold: { alignSelf: 'stretch', minHeight: 58, borderRadius: 29, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   keep: { alignSelf: 'stretch', minHeight: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   preview: { marginTop: 16, marginHorizontal: 16, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  time: { minHeight: 32, paddingHorizontal: 10, borderRadius: 16, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 5 },
   rem: { borderWidth: 1, borderRadius: 24, paddingVertical: 14, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   icon44: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   cta: { minHeight: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },

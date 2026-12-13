@@ -16,7 +16,7 @@ export function Sheet({ a, b, onClose, children }: { a: string; b: string; onClo
   if (getLang() !== 'en') {
     const full = tr(a + b);
     const k = full.lastIndexOf(' ');
-    if (full !== a + b && k > 0) { a = full.slice(0, k + 1); b = full.slice(k + 1); }
+    if (full !== a + b) { a = k > 0 ? full.slice(0, k + 1) : ''; b = k > 0 ? full.slice(k + 1) : full; }
   }
   // A Modal sits above the bottom bar, and Android's back button closes it.
   return (
