@@ -16,6 +16,8 @@ import { Rise, Tap, usePop } from '@/ui/motion';
 import { Cta, Page, Switch, goBack, useTop } from '@/ui/Onboard';
 import { DOWN, DangerBtn, Field, Label, Pair, Seg, Sheet, Stepper, UP } from '@/ui/Sheet';
 import { useUndo } from '@/ui/Undo';
+import { useDay } from '@/state/useDay';
+import { DayBanner } from '@/ui/DayBanner';
 import { Energy, Todo, todoDay, dueFor, DayPick } from '@/lib/habits';
 
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
@@ -92,10 +94,11 @@ function TabHeader({ title, plus }: { title: string; plus?: () => void }) {
   );
 }
 
-export function useHabitsToday() {
+export function useHabitsToday(day?: string) {
   const { s } = useStore();
-  const gentle = isGentle(s.gentle, s.cycle, s.today);
-  const done = s.habits.filter((h) => isDone(h, s.habitLog, s.today, gentle));
+  const d = day ?? s.today;
+  const gentle = isGentle(s.gentle, s.cycle, d);
+  const done = s.habits.filter((h) => isDone(h, s.habitLog, d, gentle));
   return { gentle, done, total: s.habits.length };
 }
 
@@ -104,7 +107,8 @@ export function Habits() {
   const { s, dispatch } = useStore();
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const { gentle, done, total } = useHabitsToday();
+  const { day, past } = useDay();
+  const { gentle, done, total } = useHabitsToday(day);
   const phase = cycleInfo(s.cycle, s.today)?.phase;
   const tip = phase === 'luteal' || phase === 'period' ? `${phase === 'luteal' ? 'Luteal' : 'Period'} days: goals are lighter and your streaks stay safe.` : 'On low-energy days, goals get lighter and streaks stay safe.';
   const pct = total ? Math.round((done.length / total) * 100) : 0;
@@ -113,6 +117,7 @@ export function Habits() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <TabHeader title="Habits" plus={() => setAdding(true)} />
+        {past && <DayBanner day={day} />}
         <Rise delay={50} style={[st.gentle, { backgroundColor: t.tintLut }]}>
           <View style={{ gap: 2, flex: 1 }}>
             <Text style={{ fontSize: 15, fontFamily: F[800], color: t.onTintLut }}>Gentle mode</Text>
@@ -124,7 +129,7 @@ export function Habits() {
         </Rise>
         <Rise delay={100} style={[st.prog, { backgroundColor: t.card, borderColor: t.line }]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-            <Text style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 26, color: t.ink }}>{done.length} of {total} <Text style={{ fontFamily: F.serifItalic }}>today</Text></Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 26, color: t.ink }}>{done.length} of {total} <Text style={{ fontFamily: F.serifItalic }}>{past ? 'that day' : 'today'}</Text></Text>
             <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted }}>{pct}%</Text>
           </View>
           <View style={{ height: 10, borderRadius: 5, backgroundColor: t.line, overflow: 'hidden' }}>
@@ -132,32 +137,32 @@ export function Habits() {
           </View>
         </Rise>
         <Rise delay={150} style={{ marginTop: 12, marginHorizontal: 16, gap: 8 }}>
-          {s.habits.map((h) => <HabitRow key={h.id} h={h} gentle={gentle} tint={tints[h.tint]} onEdit={() => setEditing(h.id)} />)}
+          {s.habits.map((h) => <HabitRow key={h.id} h={h} day={day} gentle={gentle} tint={tints[h.tint]} onEdit={() => setEditing(h.id)} />)}
         </Rise>
       </ScrollView>
       {adding && <NameSheet title="habit" placeholder="e.g. Evening walk" onClose={() => setAdding(false)} onAdd={(name) => { dispatch({ type: 'addHabit', habit: { id: 'h' + Date.now(), title: name, icon: 'habit', tint: 'foll' } }); setAdding(false); }} />}
-      {editing && <HabitSheet id={editing} onClose={() => setEditing(null)} />}
+      {editing && <HabitSheet id={editing} day={day} onClose={() => setEditing(null)} />}
     </View>
   );
 }
 
-function HabitSheet({ id, onClose }: { id: string; onClose: () => void }) {
+function HabitSheet({ id, day, onClose }: { id: string; day: string; onClose: () => void }) {
   const { s, dispatch } = useStore();
   const undo = useUndo();
   const i = s.habits.findIndex((x) => x.id === id);
   const h = s.habits[i];
   const [name, setName] = useState(h?.title ?? '');
-  const { gentle } = useHabitsToday();
+  const { gentle } = useHabitsToday(day);
   const [goal, setGoal] = useState(h?.goal ?? 1);
   if (!h) return null;
-  const today = s.habitLog[s.today]?.[h.id] ?? 0;
+  const today = s.habitLog[day]?.[h.id] ?? 0;
   const unit = h.icon === 'water' ? 'glass' : 'time';
   const plural = (n: number) => `${n} ${n === 1 ? unit : unit === 'glass' ? 'glasses' : 'times'}`;
   const save = () => {
     const title = name.trim() || h.title;
     dispatch({ type: 'updateHabit', id, patch: { title, gentleTitle: title === h.title ? h.gentleTitle : undefined, goal: goal > 1 ? goal : undefined } });
     // A shorter goal shouldn't leave today's count above it.
-    if (today > Math.max(1, goal)) dispatch({ type: 'habit', id, value: Math.max(1, goal) });
+    if (today > Math.max(1, goal)) dispatch({ type: 'habit', id, value: Math.max(1, goal), date: day });
     onClose();
   };
   const del = () => {
@@ -169,7 +174,7 @@ function HabitSheet({ id, onClose }: { id: string; onClose: () => void }) {
     <Sheet a="Edit " b="habit" onClose={onClose}>
       <Field value={name} onChange={setName} label="Habit name" />
       <Stepper label="Daily goal" value={goal} text={goal === 1 ? 'Once' : plural(goal)} min={1} max={20} onChange={setGoal} />
-      {h.goal && h.goal > 1 && <Stepper label="Today" value={today} text={`${today} / ${goalOf(h, gentle)}`} min={0} max={goalOf(h, gentle)} onChange={(v) => dispatch({ type: 'habit', id, value: v })} />}
+      {h.goal && h.goal > 1 && <Stepper label={day === s.today ? 'Today' : 'That day'} value={today} text={`${today} / ${goalOf(h, gentle)}`} min={0} max={goalOf(h, gentle)} onChange={(v) => dispatch({ type: 'habit', id, value: v, date: day })} />}
       <Pair items={[['Move up', UP, () => dispatch({ type: 'moveHabit', id, dir: -1 }), i === 0], ['Move down', DOWN, () => dispatch({ type: 'moveHabit', id, dir: 1 }), i === s.habits.length - 1]]} />
       <Cta label="Save" arrow={false} disabled={!name.trim()} onPress={save} />
       <DangerBtn label="Delete habit" onPress={del} />
@@ -177,10 +182,10 @@ function HabitSheet({ id, onClose }: { id: string; onClose: () => void }) {
   );
 }
 
-function HabitRow({ h, gentle, tint, onEdit }: { h: Habit; gentle: boolean; tint: string; onEdit: () => void }) {
+function HabitRow({ h, day, gentle, tint, onEdit }: { h: Habit; day: string; gentle: boolean; tint: string; onEdit: () => void }) {
   const t = useTheme();
   const { s, dispatch } = useStore();
-  const v = s.habitLog[s.today]?.[h.id] ?? 0;
+  const v = s.habitLog[day]?.[h.id] ?? 0;
   const goal = goalOf(h, gentle);
   const on = v >= goal;
   const n = streak(h, s.habitLog, s.today, s.gentle, s.cycle);
@@ -201,12 +206,12 @@ function HabitRow({ h, gentle, tint, onEdit }: { h: Habit; gentle: boolean; tint
       </Tap>
       {h.goal && on && <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted, paddingHorizontal: 6 }}>{v} / {goal}</Text>}
       {h.goal && !on && (
-        <Tap accessibilityRole="button" accessibilityLabel="Add a glass" onPress={() => dispatch({ type: 'habit', id: h.id, value: Math.min(goal, v + 1) })} style={[st.count, { borderColor: t.line, backgroundColor: t.bg }]}>
+        <Tap accessibilityRole="button" accessibilityLabel="Add a glass" onPress={() => dispatch({ type: 'habit', id: h.id, value: Math.min(goal, v + 1), date: day })} style={[st.count, { borderColor: t.line, backgroundColor: t.bg }]}>
           <Icon name="plus" size={14} color={t.ink} width={2.2} />
           <Text style={{ fontSize: 13, fontFamily: F[800], color: t.ink }}>{v} / {goal}</Text>
         </Tap>
       )}
-      <Tap accessibilityRole="checkbox" accessibilityLabel={titleOf(h, gentle)} accessibilityState={{ checked: on }} onPress={() => dispatch({ type: 'habit', id: h.id, value: on ? (h.goal ? goal - 1 : 0) : goal })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Tap accessibilityRole="checkbox" accessibilityLabel={titleOf(h, gentle)} accessibilityState={{ checked: on }} onPress={() => dispatch({ type: 'habit', id: h.id, value: on ? (h.goal ? goal - 1 : 0) : goal, date: day })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
         <Animated.View style={[st.hbox, on ? { backgroundColor: t.action } : { borderWidth: 1.5, borderColor: t.check }, on ? pop : shrink]}>
           <Icon name="check" size={16} color={on ? t.onAction : 'transparent'} width={3} />
         </Animated.View>

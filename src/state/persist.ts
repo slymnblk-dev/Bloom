@@ -35,6 +35,7 @@ export function deserialize(raw: string | null, today: ISODate, fresh: AppState)
       shelf: Array.isArray(d.shelf) ? d.shelf : [],
       habits: Array.isArray(d.habits) ? d.habits : [],
       todos: Array.isArray(d.todos) ? d.todos : [],
+      activities: d.activities && typeof d.activities === 'object' ? d.activities : {},
     };
   } catch {
     return null;

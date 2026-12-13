@@ -16,6 +16,8 @@ import { AvatarFace } from '@/ui/Avatar';
 import { BarSeg, Rise, Tap, usePop } from '@/ui/motion';
 import { Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
 import { DangerBtn } from '@/ui/Sheet';
+import { useDay } from '@/state/useDay';
+import { DayBanner, backToCalendar } from '@/ui/DayBanner';
 import { getLang } from '@/i18n';
 import { useUndo } from '@/ui/Undo';
 import { AvatarPicker } from './Onboarding';
@@ -60,10 +62,11 @@ function Title({ a, b, sub, size = 36 }: { a: string; b: string; sub: string; si
 export function SkinDiary() {
   const t = useTheme();
   const { s, dispatch } = useStore();
-  const prev = s.skin[s.today];
+  const { day, past } = useDay();
+  const prev = s.skin[day];
   const [e, setE] = useState<SkinEntry>(prev ?? { zones: [], notes: [] });
   const [saved, setSaved] = useState(false);
-  const info = cycleInfo(s.cycle, s.today);
+  const info = cycleInfo(s.cycle, day);
   const tog = (k: 'zones' | 'notes', v: string) => setE({ ...e, [k]: e[k].includes(v) ? e[k].filter((x) => x !== v) : [...e[k], v] });
   const picked = ZONES.filter(([k]) => e.zones.includes(k)).map(([, l]) => l);
   const pickPhoto = async () => {
@@ -78,7 +81,7 @@ export function SkinDiary() {
         const { File, Directory, Paths } = require('expo-file-system');
         const dir = new Directory(Paths.document, 'skin');
         if (!dir.exists) dir.create();
-        const dest = new File(dir, `${s.today}.jpg`);
+        const dest = new File(dir, `${day}.jpg`);
         if (dest.exists) dest.delete();
         new File(uri).copy(dest);
         uri = dest.uri;
@@ -86,7 +89,7 @@ export function SkinDiary() {
       setE({ ...e, photo: uri });
     } catch {}
   };
-  const save = () => { dispatch({ type: 'skinSave', date: s.today, entry: e }); setSaved(true); };
+  const save = () => { dispatch({ type: 'skinSave', date: day, entry: e }); setSaved(true); };
   const logged = Object.keys(s.skin).length;
   if (saved) {
     const ready = logged >= 14;
@@ -102,7 +105,7 @@ export function SkinDiary() {
         </View>
         <Bottom>
           <Cta label="See your pattern" arrow={false} onPress={() => router.replace('/skin-pattern')} />
-          <LinkBtn label="Back to today" onPress={() => goBack('/')} />
+          {past ? <LinkBtn label="Back to calendar" onPress={() => backToCalendar(day, true)} /> : <LinkBtn label="Back to today" onPress={() => goBack('/')} />}
         </Bottom>
       </Page>
     );
@@ -110,7 +113,8 @@ export function SkinDiary() {
   return (
     <Page>
       <Header title="Skin diary" />
-      <Title a="How’s your skin " b="today?" sub={`${dayLabel(s.today)}${info ? ` · cycle day ${info.day}` : ''}`} />
+      {past && <DayBanner day={day} stack />}
+      <Title a="How’s your skin " b={past ? 'that day?' : 'today?'} sub={`${dayLabel(day)}${info ? ` · cycle day ${info.day}` : ''}`} />
       <Rise delay={100} style={{ marginTop: 14, marginHorizontal: 16, flexDirection: 'row', gap: 6 }}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Skin today" style={{ flexDirection: 'row', gap: 6, flex: 1 }}>
           {RATES.map(([label, c], k) => <Rate key={label} label={label} color={c} on={e.rate === k} onPress={() => setE({ ...e, rate: k })} />)}

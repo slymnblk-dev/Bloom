@@ -1,6 +1,6 @@
 // Skin (forecast + diary, pattern, shelf), Move, Eat, Habits and To-dos areas (boards G2Skin, G2Move, G2Eat,
 // G2Habits, G2Todos).
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -16,6 +16,8 @@ import { Float, Tap } from '@/ui/motion';
 import { useHabitsToday } from '../Spaces';
 import { AreaHero, CheckRow, LABEL, SectionHead, Sparkle, Tint, st, useTints } from './parts';
 import { skinPattern } from '@/lib/skin';
+import { moveOn } from '@/lib/daySummary';
+import { ActivitySheet } from '@/ui/ActivitySheet';
 
 function usePhase() {
   const { s } = useStore();
@@ -67,6 +69,9 @@ export function MoveArea() {
   const tints = useTints();
   const phase = usePhase();
   const [w, alt] = WORKOUTS[phase];
+  const { s } = useStore();
+  const [logging, setLogging] = useState(false);
+  const mv = moveOn(s, s.today);
   return (
     <>
       <View style={[a.moveHero, { backgroundColor: tints.move.bg }]}>
@@ -106,6 +111,15 @@ export function MoveArea() {
         </View>
         <Icon name="chevR" size={16} color={t.muted} />
       </Tap>
+      <Tap accessibilityRole="button" onPress={() => setLogging(true)} style={[st.card, a.alt, { backgroundColor: t.card, borderColor: t.line }]}>
+        <View style={[st.circle34, { backgroundColor: t.bg, borderWidth: 1, borderColor: t.line }]}><Icon name="plus" size={16} color={t.ink} width={2.2} /></View>
+        <View style={{ flex: 1, gap: 1 }}>
+          <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>Log your own activity</Text>
+          <Text style={{ fontSize: 12, fontFamily: F[600], color: t.muted }}>{mv.count ? `${mv.min} min logged today` : 'Walk, run, yoga, gym…'}</Text>
+        </View>
+        <Icon name="chevR" size={16} color={t.muted} />
+      </Tap>
+      {logging && <ActivitySheet day={s.today} onClose={() => setLogging(false)} />}
     </>
   );
 }
@@ -165,6 +179,10 @@ export function HabitsArea() {
               onPress={() => dispatch({ type: 'habit', id: h.id, value: on ? 0 : goal })} />
           );
         })}
+        <Tap accessibilityRole="link" onPress={() => router.push('/habits')} style={[a.add, { borderColor: t.check }]}>
+          <Icon name="plus" size={16} color={t.muted} width={2.2} />
+          <Text style={{ fontSize: 14, fontFamily: F[800], color: t.muted }}>Add or edit habits</Text>
+        </Tap>
       </View>
     </>
   );

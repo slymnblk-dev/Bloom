@@ -15,6 +15,10 @@ import { insights } from '@/lib/insights';
 import { Icon, PathIcon } from '@/ui/Icon';
 import { Breathe, Float, GrowX, Rise, Tap, usePop } from '@/ui/motion';
 import { Cta, useTop } from '@/ui/Onboard';
+import { useDay } from '@/state/useDay';
+import { DayBanner, backToCalendar } from '@/ui/DayBanner';
+import { mealOn } from '@/lib/daySummary';
+import { phaseOnDate } from '@/lib/phaseOnDate';
 
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
 const HEART = 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z';
@@ -199,31 +203,37 @@ export function Food() {
   const t = useTheme();
   const { s, dispatch } = useStore();
   const insets = useSafeAreaInsets();
-  const { info, phase } = usePhase();
-  const meal = MEALS[phase];
-  const done = s.foodDone[s.today] ?? [];
+  const { day, past } = useDay();
+  const today = usePhase();
+  // A past day shows that day's ideas (they follow the phase), so ticks match what she saw.
+  const { meal } = mealOn(s, day);
+  const info = past ? null : today.info;
+  const phase = past ? (phaseOnDate(s.cycle, day) ?? 'follicular') : today.phase;
+  const done = s.foodDone[day] ?? [];
+  const leave = () => (past ? backToCalendar(day) : toToday());
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <Rise delay={0} style={[st.hero, { paddingTop: Math.max(50, insets.top + 6), paddingBottom: 24, backgroundColor: t.tintOv }]}>
           <View style={[st.deco, { backgroundColor: t.hero.ovulation.deco }]} />
-          <View><Tap accessibilityRole="button" accessibilityLabel="Back" onPress={toToday} style={[st.round, { backgroundColor: t.card, borderWidth: 1, borderColor: t.line }]}><Icon name="chevL" size={18} color={t.ink} width={2} /></Tap></View>
+          <View><Tap accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={[st.round, { backgroundColor: t.card, borderWidth: 1, borderColor: t.line }]}><Icon name="chevL" size={18} color={t.ink} width={2} /></Tap></View>
           {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{PHASE_SHORT[phase]} · day {info.day}</Text>}
           <View style={{ gap: 4 }}>
             <Text accessibilityRole="header" style={{ fontFamily: F.serifItalic, fontSize: 46, lineHeight: 46, color: t.ink }}>{meal.title}</Text>
             <Text style={{ fontSize: 14, fontFamily: F[600], color: t.onTintOv }}>{meal.sub}</Text>
           </View>
         </Rise>
+        {past && <DayBanner day={day} />}
         <Why text={meal.why} />
         <Rise delay={100} style={{ paddingTop: 16, paddingHorizontal: 16, gap: 8 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 8, paddingBottom: 2 }}>
             <Text style={{ fontFamily: F.serif, fontSize: 24, lineHeight: 24, color: t.ink }}>Pick <Text style={{ fontFamily: F.serifItalic }}>one</Text></Text>
             <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted }}>{done.length} / {meal.items.length} tried</Text>
           </View>
-          {meal.items.map(([a, b], i) => <Pick key={a} title={a} sub={b} on={done.includes(i)} onPress={() => dispatch({ type: 'food', i })} />)}
+          {meal.items.map(([a, b], i) => <Pick key={a} title={a} sub={b} on={done.includes(i)} onPress={() => dispatch({ type: 'food', i, date: day })} />)}
         </Rise>
       </ScrollView>
-      <View style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(30, insets.bottom + 10) }}><Cta label="Done for today" arrow={false} onPress={toToday} /></View>
+      <View style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(30, insets.bottom + 10) }}><Cta label={past ? 'Done' : 'Done for today'} arrow={false} onPress={leave} /></View>
     </View>
   );
 }

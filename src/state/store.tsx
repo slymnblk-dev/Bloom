@@ -54,7 +54,11 @@ export interface AppState {
   favWorkouts: string[];
   workoutLog: Record<ISODate, string[]>;
   foodDone: Record<ISODate, number[]>;
+  activities: Record<ISODate, Activity[]>; // her own activities (walk, run, class…)
 }
+
+export type ActivityKind = 'walk' | 'run' | 'yoga' | 'gym' | 'other';
+export interface Activity { id: string; kind: ActivityKind; min: number }
 
 export const emptyLog = (): DayLog => ({ tracked: { Flow: false, Mood: false, Energy: false, Symptoms: false }, note: '', symptoms: [], skin: [] });
 
@@ -71,7 +75,7 @@ export function freshState(today: ISODate): AppState {
     logs: {}, spaces: { ...NO_SPACES }, firstDay: false,
     skin: {}, routine: {}, shelf: [], shareAnon: false,
     notify: [], habits: [...DEMO_HABITS], habitLog: {}, gentle: true, todos: [],
-    favWorkouts: [], workoutLog: {}, foodDone: {},
+    favWorkouts: [], workoutLog: {}, foodDone: {}, activities: {},
   };
 }
 
@@ -97,14 +101,17 @@ type Action =
   | { type: 'addProduct'; product: Product }
   | { type: 'shareAnon'; on: boolean }
   | { type: 'notify'; label: string }
-  | { type: 'habit'; id: string; value: number }
+  | { type: 'habit'; id: string; value: number; date?: ISODate }
   | { type: 'addHabit'; habit: Habit }
   | { type: 'gentle'; on: boolean }
   | { type: 'addTodo'; todo: Todo }
   | { type: 'toggleTodo'; id: string }
   | { type: 'favWorkout'; id: string }
-  | { type: 'workoutDone'; id: string }
-  | { type: 'food'; i: number }
+  | { type: 'workoutDone'; id: string; date?: ISODate }
+  | { type: 'food'; i: number; date?: ISODate }
+  | { type: 'addActivity'; date: ISODate; activity: Activity }
+  | { type: 'removeActivity'; date: ISODate; id: string }
+  | { type: 'unWorkout'; date: ISODate; index: number }
   | { type: 'updateHabit'; id: string; patch: Partial<Habit> }
   | { type: 'moveHabit'; id: string; dir: -1 | 1 }
   | { type: 'updateTodo'; id: string; patch: Partial<Todo> }
@@ -175,7 +182,10 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'notify':
       return { ...s, notify: s.notify.includes(a.label) ? s.notify.filter((x) => x !== a.label) : [...s.notify, a.label] };
     case 'habit':
-      return { ...s, habitLog: { ...s.habitLog, [s.today]: { ...s.habitLog[s.today], [a.id]: Math.max(0, a.value) } } };
+    {
+      const d = a.date && a.date <= s.today ? a.date : s.today; // never a future day
+      return { ...s, habitLog: { ...s.habitLog, [d]: { ...s.habitLog[d], [a.id]: Math.max(0, a.value) } } };
+    }
     case 'addHabit':
       return { ...s, habits: [...s.habits, a.habit] };
     case 'gentle':
@@ -187,11 +197,22 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'favWorkout':
       return { ...s, favWorkouts: s.favWorkouts.includes(a.id) ? s.favWorkouts.filter((x) => x !== a.id) : [...s.favWorkouts, a.id] };
     case 'workoutDone':
-      return { ...s, workoutLog: { ...s.workoutLog, [s.today]: [...(s.workoutLog[s.today] ?? []), a.id] } };
-    case 'food': {
-      const cur = s.foodDone[s.today] ?? [];
-      return { ...s, foodDone: { ...s.foodDone, [s.today]: cur.includes(a.i) ? cur.filter((x) => x !== a.i) : [...cur, a.i] } };
+    {
+      const d = a.date && a.date <= s.today ? a.date : s.today;
+      return { ...s, workoutLog: { ...s.workoutLog, [d]: [...(s.workoutLog[d] ?? []), a.id] } };
     }
+    case 'food': {
+      const d = a.date && a.date <= s.today ? a.date : s.today;
+      const cur = s.foodDone[d] ?? [];
+      return { ...s, foodDone: { ...s.foodDone, [d]: cur.includes(a.i) ? cur.filter((x) => x !== a.i) : [...cur, a.i] } };
+    }
+    case 'addActivity':
+      if (a.date > s.today) return s;
+      return { ...s, activities: { ...s.activities, [a.date]: [...(s.activities[a.date] ?? []), a.activity] } };
+    case 'removeActivity':
+      return { ...s, activities: { ...s.activities, [a.date]: (s.activities[a.date] ?? []).filter((x) => x.id !== a.id) } };
+    case 'unWorkout':
+      return { ...s, workoutLog: { ...s.workoutLog, [a.date]: (s.workoutLog[a.date] ?? []).filter((_, i) => i !== a.index) } };
     case 'updateHabit':
       return { ...s, habits: s.habits.map((h) => (h.id === a.id ? cleanHabit({ ...h, ...a.patch }) : h)) };
     case 'moveHabit': {

@@ -1,9 +1,9 @@
 // Calendar: matches prototype boards Calendar / CalendarDark (simplified:
 // month + one card for the picked day).
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/ui/Text';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, useTheme } from '@/theme/theme';
 import { emptyLog, useStore } from '@/state/store';
@@ -14,14 +14,28 @@ import { phaseOnDate } from '@/lib/phaseOnDate';
 import { PHASE_SHORT, periodChip } from '@/lib/content';
 import { Icon } from '@/ui/Icon';
 import { Rise, Tap } from '@/ui/motion';
+import { IconName } from '@/ui/Icon';
+import { habitsOn, mealOn, moveOn } from '@/lib/daySummary';
+import { pickDay } from '@/state/useDay';
+import { ActivitySheet } from '@/ui/ActivitySheet';
 
 export default function Calendar() {
   const t = useTheme();
   const { s, dispatch } = useStore();
   const insets = useSafeAreaInsets();
-  const tp = parts(s.today);
+  // Coming back from editing a past day reopens that day.
+  const { day } = useLocalSearchParams<{ day?: string }>();
+  const start = pickDay(day, s.today);
+  const tp = parts(start);
   const [ym, setYm] = useState({ y: tp.y, m: tp.m });
-  const [sel, setSel] = useState(s.today);
+  const [sel, setSel] = useState(start);
+  const [activity, setActivity] = useState(false);
+  // Already open (tab kept alive): follow a new ?day= too.
+  useEffect(() => {
+    if (!day) return;
+    const d = pickDay(day, s.today), p = parts(d);
+    setSel(d); setYm({ y: p.y, m: p.m });
+  }, [day, s.today]);
   const info = cycleInfo(s.cycle, s.today);
   const log = s.logs[sel] ?? emptyLog();
   const future = sel > s.today;
@@ -142,13 +156,49 @@ export default function Calendar() {
               <Text style={{ fontSize: 13, fontFamily: F[800], color: t.danger }}>{confirm ? 'Tap again to remove' : 'Remove this period'}</Text>
             </Tap>
           )}
+          {!future && <ThatDay day={sel} onMove={() => setActivity(true)} />}
         </Rise>
       </ScrollView>
+      {activity && <ActivitySheet day={sel} onClose={() => setActivity(false)} />}
+    </View>
+  );
+}
+
+/** Habits, skin, food and movement for the picked day: tap one to fill in or fix that day. */
+function ThatDay({ day, onMove }: { day: string; onMove: () => void }) {
+  const t = useTheme();
+  const { s } = useStore();
+  const isToday = day === s.today;
+  const open = (pathname: '/habits' | '/skin-diary' | '/food') => router.push(isToday ? pathname : { pathname, params: { date: day } });
+  const h = habitsOn(s, day), mv = moveOn(s, day), f = mealOn(s, day);
+  const tiles: [string, string, IconName, string, string, () => void][] = [];
+  if (s.spaces.habit) tiles.push(['Habits', `${h.done} of ${h.total} done`, 'habit', t.tintLut, t.onTintLut, () => open('/habits')]);
+  if (s.spaces.skin) tiles.push(['Skin', s.skin[day] ? 'Logged' : 'Not logged', 'skin', t.tintPeriod, t.onTintPeriod, () => open('/skin-diary')]);
+  if (s.spaces.food) tiles.push(['Food', `${f.done} of ${f.total} tried`, 'food', t.tintOv, t.onTintOv, () => open('/food')]);
+  if (s.spaces.work) tiles.push(['Move', mv.count ? `${mv.min} min` : 'Nothing yet', 'work', t.tintFoll, t.onTintFoll, onMove]);
+  if (!tiles.length) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={{ fontSize: 12, fontFamily: F[700], color: t.panelLabel }}>{isToday ? 'Today' : 'That day'}</Text>
+      <View style={st.tiles}>
+        {tiles.map(([title, sub, icon, bg, ink, fn]) => (
+          <Tap key={title} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} onPress={fn} style={[st.tile, { backgroundColor: t.card, borderColor: t.panelLine }]}>
+            <View style={[st.tIcon, { backgroundColor: bg }]}><Icon name={icon} size={16} color={ink} /></View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{title}</Text>
+              <Text numberOfLines={1} style={{ fontSize: 12, fontFamily: F[700], color: t.muted }}>{sub}</Text>
+            </View>
+          </Tap>
+        ))}
+      </View>
     </View>
   );
 }
 
 const st = StyleSheet.create({
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  tile: { flexBasis: '45%', flexGrow: 1, minHeight: 58, borderRadius: 18, borderWidth: 1, paddingVertical: 10, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  tIcon: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   head: { paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   calCard: { marginTop: 16, marginHorizontal: 16, borderWidth: 1, borderRadius: 28, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10 },
