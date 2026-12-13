@@ -1,6 +1,6 @@
 // Habits + to-dos logic. Pure + tested.
 import { CycleData, cycleInfo } from './cycle';
-import { ISODate, addDays } from './dates';
+import { ISODate, addDays, parts } from './dates';
 
 export type HabitIcon = 'water' | 'work' | 'pen' | 'skin' | 'moon' | 'habit';
 export interface Habit { id: string; title: string; icon: HabitIcon; tint: 'lut' | 'foll' | 'ov' | 'period'; goal?: number; gentleGoal?: number; gentleTitle?: string }
@@ -57,18 +57,18 @@ export function demoHabitLog(today: ISODate): HabitLog {
 
 // ---- To-dos ----
 export type Energy = 'High' | 'Medium' | 'Low';
-export interface Todo { id: string; t: string; e: Energy; due?: ISODate; done: boolean }
+export interface Todo { id: string; t: string; e: Energy; due?: ISODate; done: boolean; doneOn?: ISODate }
 
 export function demoTodos(today: ISODate): Todo[] {
   const fri = addDays(today, 2), sat = addDays(today, 3);
   return [
     { id: 't1', t: 'Finish presentation slides', e: 'High', done: false },
     { id: 't2', t: 'Book dentist appointment', e: 'Low', done: false },
-    { id: 't3', t: 'Reply to emails', e: 'Medium', done: true },
+    { id: 't3', t: 'Reply to emails', e: 'Medium', done: true, doneOn: today },
     { id: 't4', t: 'Call mom', e: 'Low', done: false },
     { id: 't5', t: 'Pay rent', e: 'Low', due: fri, done: false },
     { id: 't6', t: 'Plan weekend trip', e: 'Medium', due: sat, done: false },
-    { id: 't7', t: 'Morning walk', e: 'Low', due: addDays(today, -1), done: true },
+    { id: 't7', t: 'Morning walk', e: 'Low', due: addDays(today, -1), done: true, doneOn: addDays(today, -1) },
   ];
 }
 
@@ -76,7 +76,8 @@ export function demoTodos(today: ISODate): Todo[] {
 export function todoTab(list: Todo[], tab: 0 | 1 | 2, today: ISODate) {
   if (tab === 2) return list.filter((x) => x.done);
   if (tab === 1) return list.filter((x) => !!x.due && x.due > today);
-  return list.filter((x) => (!x.due || x.due <= today) && (!x.done || !x.due || x.due === today));
+  // Done tasks stay on Today only on the day they were ticked; then they move to Done.
+  return list.filter((x) => (!x.due || x.due <= today) && (!x.done || x.doneOn === today));
 }
 
 export const ENERGY_TIP: Record<string, string> = {
@@ -85,3 +86,28 @@ export const ENERGY_TIP: Record<string, string> = {
   follicular: 'Energy is rising. A good time to start something big.',
   ovulation: 'Peak energy. Tackle the hardest task first.',
 };
+
+// ---- To-do days ---------------------------------------------------------------
+export type DayPick = 'any' | 'tomorrow' | 'weekend' | 'nextweek';
+
+/** The next day after `today` that is weekday `wd` (0 Sun ... 6 Sat). */
+function next(today: ISODate, wd: number): ISODate {
+  let d = addDays(today, 1);
+  while (parts(d).wd !== wd) d = addDays(d, 1);
+  return d;
+}
+
+/** Picked option -> due date (undefined = anytime, shows on Today). */
+export function dueFor(pick: DayPick, today: ISODate): ISODate | undefined {
+  if (pick === 'tomorrow') return addDays(today, 1);
+  if (pick === 'weekend') return parts(today).wd === 6 ? addDays(today, 1) : next(today, 6);
+  if (pick === 'nextweek') return next(today, 1);
+  return undefined;
+}
+
+/** Which option a due date matches (null = a date none of them give). */
+export function todoDay(due: ISODate | undefined, today: ISODate): DayPick | null {
+  if (!due || due <= today) return 'any';
+  for (const k of ['tomorrow', 'weekend', 'nextweek'] as DayPick[]) if (dueFor(k, today) === due) return k;
+  return null;
+}

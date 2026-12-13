@@ -248,7 +248,11 @@ export const DE: Record<string, string> = {
   'Bottom bar': 'Leiste', 'Back to spaces': 'Zurück zu Bereichen', Reset: 'Zurücksetzen', 'Arrange your': 'Ordne deine', bar: 'Leiste',
   'The top 5 sit in your bar. With more, the 5th spot becomes More.': 'Die ersten 5 sind in deiner Leiste. Bei mehr wird Platz 5 zu Mehr.',
   'In More': 'Unter Mehr', 'Home · fixed': 'Start · fest', spaces: 'Bereiche', here: 'hier', 'Manage spaces': 'Bereiche verwalten', Manage: 'Verwalten',
-  'New habit': 'Neue Gewohnheit', 'On low-energy days, goals get lighter and streaks stay safe.': 'An Tagen mit wenig Energie werden Ziele leichter und Serien bleiben sicher.',
+  'Edit habit': 'Gewohnheit bearbeiten', 'Edit task': 'Aufgabe bearbeiten', 'Daily goal': 'Tagesziel', Once: 'Einmal', Times: 'Mal',
+  'Move up': 'Nach oben', 'Move down': 'Nach unten', 'Delete habit': 'Gewohnheit löschen', 'Delete task': 'Aufgabe löschen',
+  'Energy it needs': 'Benötigte Energie', When: 'Wann', Anytime: 'Jederzeit', Tomorrow: 'Morgen', Weekend: 'Wochenende', 'Next week': 'Nächste Woche',
+  'Clear done tasks': 'Erledigte löschen', 'Task deleted': 'Aufgabe gelöscht', Undo: 'Rückgängig', 'Remove from shelf': 'Aus dem Regal entfernen',
+'New habit': 'Neue Gewohnheit', 'On low-energy days, goals get lighter and streaks stay safe.': 'An Tagen mit wenig Energie werden Ziele leichter und Serien bleiben sicher.',
   'Gentle mode': 'Sanfter Modus', 'e.g. Evening walk': 'z. B. Abendspaziergang', Glasses: 'Gläser', 'New · start today': 'Neu · starte heute',
   'Add a glass': 'Ein Glas hinzufügen', 'Add a task…': 'Aufgabe hinzufügen…', 'New task': 'Neue Aufgabe', 'Add task': 'Aufgabe hinzufügen', Upcoming: 'Demnächst',
   'Nothing here. Enjoy the calm.': 'Hier ist nichts. Genieß die Ruhe.', Add: 'Hinzufügen', 'Habit name': 'Name der Gewohnheit', 'Task name': 'Name der Aufgabe',
@@ -334,6 +338,9 @@ export const DE_PATTERNS: [string, string][] = [
   ['Step {n} of 5', 'Schritt {n} von 5'], ['Log {d}', 'Eintrag für {d}'],
   ['Always {n}', 'Immer {n}'], ['{n} picks', '{n} Tipps'],
   ['{d} {m} · cycle day {n}', '{d}. {m} · Zyklustag {n}'], ['{m} · cycle day {n}', '{m} · Zyklustag {n}'],
+  ['{n} glasses', '{n} Gläser'], ['{n} times', '{n} Mal'], ['1 glass', '1 Glas'], ['1 time', '1 Mal'],
+  ['1 task cleared', '1 Aufgabe gelöscht'], ['{n} tasks cleared', '{n} Aufgaben gelöscht'],
+  ['“{x}” deleted', '„{x}“ gelöscht'], ['“{x}” removed', '„{x}“ entfernt'],
   ['{a} · {rest}', '{a} · {rest}'], // generic: translate each part (keep last)
 ];
 

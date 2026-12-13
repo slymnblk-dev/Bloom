@@ -15,6 +15,9 @@ import { Icon, IconName, PathIcon } from '@/ui/Icon';
 import { AvatarFace } from '@/ui/Avatar';
 import { BarSeg, Rise, Tap, usePop } from '@/ui/motion';
 import { Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
+import { DangerBtn } from '@/ui/Sheet';
+import { getLang } from '@/i18n';
+import { useUndo } from '@/ui/Undo';
 import { AvatarPicker } from './Onboarding';
 
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
@@ -251,6 +254,8 @@ export function Shelf() {
   const { s, dispatch } = useStore();
   const [tab, setTab] = useState<0 | 1 | 2>(0);
   const [sheet, setSheet] = useState<null | 'add' | 'scan'>(null);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const undo = useUndo();
   const tag = (k: TipKey): [string, string] => k === 'every' ? [t.tintLut, t.onTintLut] : k === 'luteal' || k === 'period' ? [t.tintPeriod, t.onTintPeriod] : k === 'daily' ? [t.tintOv, t.onTintOv] : k === 'follicular' ? [t.tintFoll, t.onTintFoll] : [t.action, t.onAction];
   const list = shelfFilter(s.shelf, tab);
   return (
@@ -284,36 +289,44 @@ export function Shelf() {
           {list.map((p) => {
             const [bg, ink] = tag(p.tip);
             return (
-              <View key={p.id} style={[st.prod, { backgroundColor: t.card, borderColor: t.line }]}>
+              <Tap key={p.id} accessibilityRole="button" accessibilityLabel={`Edit ${p.name}`} onPress={() => setEditing(p)} style={[st.prod, { backgroundColor: t.card, borderColor: t.line }]}>
                 <View style={[st.jar, { backgroundColor: p.jar ?? JAR[p.tip] }]}><View style={[st.cap, { backgroundColor: '#2B1B26' }]} /></View>
                 <View style={{ gap: 3, flexGrow: 1, flexShrink: 1 }}>
                   <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{p.name}</Text>
                   <Text style={{ fontSize: 12, fontFamily: F[700], color: t.muted }}>{whenLabel(p)}</Text>
                 </View>
                 <Text style={[st.tag, { backgroundColor: bg, color: ink }]}>{TIP_LABEL[p.tip]}</Text>
-              </View>
+              </Tap>
             );
           })}
         </Rise>
       </ScrollView>
       {sheet && <AddSheet scan={sheet === 'scan'} onClose={() => setSheet(null)} onAdd={(product) => { dispatch({ type: 'addProduct', product }); setTab(0); setSheet(null); }} />}
+      {editing && <AddSheet edit={editing} scan={false} onClose={() => setEditing(null)}
+        onAdd={(p) => { dispatch({ type: 'updateProduct', id: p.id, patch: { name: p.name, when: p.when } }); setEditing(null); }}
+        onRemove={() => {
+          const i = s.shelf.findIndex((x) => x.id === editing.id), item = editing;
+          dispatch({ type: 'remove', list: 'shelf', ids: [item.id] });
+          undo.show(`“${item.name}” removed`, () => dispatch({ type: 'restore', list: 'shelf', items: [[i, item]] }));
+          setEditing(null);
+        }} />}
     </View>
   );
 }
 
-function AddSheet({ scan, onClose, onAdd }: { scan: boolean; onClose: () => void; onAdd: (p: Product) => void }) {
+function AddSheet({ scan, onClose, onAdd, edit, onRemove }: { scan: boolean; onClose: () => void; onAdd: (p: Product) => void; edit?: Product; onRemove?: () => void }) {
   const t = useTheme();
-  const [name, setName] = useState('');
-  const [when, setWhen] = useState<Product['when']>('both');
+  const [name, setName] = useState(edit?.name ?? '');
+  const [when, setWhen] = useState<Product['when']>(edit?.when ?? 'both');
   const { bottom } = useTop();
   return (
     <>
       <Animated.View entering={FadeIn.duration(300)} style={[StyleSheet.absoluteFill, { backgroundColor: t.scrim }]}><Tap accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
       <Animated.View entering={SlideInDown.duration(450)} style={[st.sheet, { backgroundColor: t.bg, paddingBottom: bottom }]}>
         <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
-        <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 33.6, color: t.ink }}>Add a <Text style={{ fontFamily: F.serifItalic }}>product</Text></Text>
+        <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 33.6, color: t.ink }}>{edit ? (getLang() === 'de' ? 'Produkt ' : 'Edit ') : 'Add a '}<Text style={{ fontFamily: F.serifItalic }}>{edit && getLang() === 'de' ? 'bearbeiten' : 'product'}</Text></Text>
         {scan && <Text style={{ fontSize: 13, fontFamily: F[700], color: t.onTintLut, backgroundColor: t.panel, padding: 12, borderRadius: 16, overflow: 'hidden' }}>Barcode scanning is coming soon. Type the name for now.</Text>}
-        <TextInput value={name} onChangeText={setName} placeholder="e.g. Vitamin C serum" placeholderTextColor={t.muted} autoFocus accessibilityLabel="Product name" maxLength={40}
+        <TextInput value={name} onChangeText={setName} placeholder="e.g. Vitamin C serum" placeholderTextColor={t.muted} autoFocus={!edit} accessibilityLabel="Product name" maxLength={40}
           style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
         <View style={[st.tabs, { marginTop: 0, marginHorizontal: 0, backgroundColor: t.card, borderColor: t.line }]}>
           {([['am', 'Morning'], ['pm', 'Night'], ['both', 'Both']] as const).map(([k, l]) => (
@@ -322,7 +335,8 @@ function AddSheet({ scan, onClose, onAdd }: { scan: boolean; onClose: () => void
             </Tap>
           ))}
         </View>
-        <Cta label="Add to shelf" arrow={false} disabled={!name.trim()} onPress={() => onAdd({ id: 'p' + Date.now(), name: name.trim(), when, tip: 'new' })} />
+        <Cta label={edit ? 'Save' : 'Add to shelf'} arrow={false} disabled={!name.trim()} onPress={() => onAdd(edit ? { ...edit, name: name.trim(), when } : { id: 'p' + Date.now(), name: name.trim(), when, tip: 'new' })} />
+        {onRemove && <DangerBtn label="Remove from shelf" onPress={onRemove} />}
       </Animated.View>
     </>
   );

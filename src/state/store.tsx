@@ -105,7 +105,22 @@ type Action =
   | { type: 'favWorkout'; id: string }
   | { type: 'workoutDone'; id: string }
   | { type: 'food'; i: number }
+  | { type: 'updateHabit'; id: string; patch: Partial<Habit> }
+  | { type: 'moveHabit'; id: string; dir: -1 | 1 }
+  | { type: 'updateTodo'; id: string; patch: Partial<Todo> }
+  | { type: 'updateProduct'; id: string; patch: Partial<Product> }
+  | { type: 'remove'; list: ListKey; ids: string[] }
+  | { type: 'restore'; list: ListKey; items: [number, any][] }
   | { type: 'reset' };
+
+/** Lists that can lose items (and get them back with Undo). */
+export type ListKey = 'habits' | 'todos' | 'shelf';
+
+/** Keeps a habit consistent after an edit: no stale gentle text or goals. */
+function cleanHabit(h: Habit): Habit {
+  const goal = h.goal && h.goal > 1 ? h.goal : undefined;
+  return { ...h, goal, gentleGoal: goal && h.gentleGoal && h.gentleGoal < goal ? h.gentleGoal : undefined };
+}
 
 function patchLog(s: AppState, date: ISODate, fn: (l: DayLog) => DayLog): AppState {
   return { ...s, logs: { ...s.logs, [date]: fn(s.logs[date] ?? emptyLog()) } };
@@ -168,7 +183,7 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'addTodo':
       return { ...s, todos: [a.todo, ...s.todos] };
     case 'toggleTodo':
-      return { ...s, todos: s.todos.map((x) => (x.id === a.id ? { ...x, done: !x.done } : x)) };
+      return { ...s, todos: s.todos.map((x) => (x.id === a.id ? (x.done ? { ...x, done: false, doneOn: undefined } : { ...x, done: true, doneOn: s.today }) : x)) };
     case 'favWorkout':
       return { ...s, favWorkouts: s.favWorkouts.includes(a.id) ? s.favWorkouts.filter((x) => x !== a.id) : [...s.favWorkouts, a.id] };
     case 'workoutDone':
@@ -176,6 +191,28 @@ export function reducer(s: AppState, a: Action): AppState {
     case 'food': {
       const cur = s.foodDone[s.today] ?? [];
       return { ...s, foodDone: { ...s.foodDone, [s.today]: cur.includes(a.i) ? cur.filter((x) => x !== a.i) : [...cur, a.i] } };
+    }
+    case 'updateHabit':
+      return { ...s, habits: s.habits.map((h) => (h.id === a.id ? cleanHabit({ ...h, ...a.patch }) : h)) };
+    case 'moveHabit': {
+      const i = s.habits.findIndex((h) => h.id === a.id), j = i + a.dir;
+      if (i < 0 || j < 0 || j >= s.habits.length) return s;
+      const habits = [...s.habits];
+      [habits[i], habits[j]] = [habits[j], habits[i]];
+      return { ...s, habits };
+    }
+    case 'updateTodo':
+      return { ...s, todos: s.todos.map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) };
+    case 'updateProduct':
+      return { ...s, shelf: s.shelf.map((x) => (x.id === a.id ? { ...x, ...a.patch } : x)) };
+    case 'remove':
+      return { ...s, [a.list]: (s[a.list] as { id: string }[]).filter((x) => !a.ids.includes(x.id)) };
+    case 'restore': {
+      const list = [...(s[a.list] as { id: string }[])];
+      for (const [i, item] of [...a.items].sort((x, y) => x[0] - y[0])) {
+        if (!list.some((x) => x.id === item.id)) list.splice(Math.min(i, list.length), 0, item);
+      }
+      return { ...s, [a.list]: list };
     }
     case 'reset':
       return { ...freshState(s.today), themeName: s.themeName, lang: s.lang };

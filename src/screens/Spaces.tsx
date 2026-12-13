@@ -14,6 +14,9 @@ import { WEEKDAYS, parts } from '@/lib/dates';
 import { Icon, IconName, PathIcon } from '@/ui/Icon';
 import { Rise, Tap, usePop } from '@/ui/motion';
 import { Cta, Page, Switch, goBack, useTop } from '@/ui/Onboard';
+import { DOWN, DangerBtn, Field, Label, Pair, Seg, Sheet, Stepper, UP } from '@/ui/Sheet';
+import { useUndo } from '@/ui/Undo';
+import { Energy, Todo, todoDay, dueFor, DayPick } from '@/lib/habits';
 
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
 const tintOf = (t: Theme, k: string) => ({ today: t.tintPeriod, cal: t.tintPeriod, skin: t.tintPeriod, work: t.tintFoll, todo: t.tintFoll, food: t.tintOv, ins: t.tintOv, mood: t.tintLut, habit: t.tintLut } as Record<string, string>)[k] ?? t.tintLut;
@@ -100,6 +103,7 @@ export function Habits() {
   const t = useTheme();
   const { s, dispatch } = useStore();
   const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
   const { gentle, done, total } = useHabitsToday();
   const phase = cycleInfo(s.cycle, s.today)?.phase;
   const tip = phase === 'luteal' || phase === 'period' ? `${phase === 'luteal' ? 'Luteal' : 'Period'} days: goals are lighter and your streaks stay safe.` : 'On low-energy days, goals get lighter and streaks stay safe.';
@@ -128,26 +132,64 @@ export function Habits() {
           </View>
         </Rise>
         <Rise delay={150} style={{ marginTop: 12, marginHorizontal: 16, gap: 8 }}>
-          {s.habits.map((h) => <HabitRow key={h.id} h={h} gentle={gentle} tint={tints[h.tint]} />)}
+          {s.habits.map((h) => <HabitRow key={h.id} h={h} gentle={gentle} tint={tints[h.tint]} onEdit={() => setEditing(h.id)} />)}
         </Rise>
       </ScrollView>
       {adding && <NameSheet title="habit" placeholder="e.g. Evening walk" onClose={() => setAdding(false)} onAdd={(name) => { dispatch({ type: 'addHabit', habit: { id: 'h' + Date.now(), title: name, icon: 'habit', tint: 'foll' } }); setAdding(false); }} />}
+      {editing && <HabitSheet id={editing} onClose={() => setEditing(null)} />}
     </View>
   );
 }
 
-function HabitRow({ h, gentle, tint }: { h: Habit; gentle: boolean; tint: string }) {
+function HabitSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const { s, dispatch } = useStore();
+  const undo = useUndo();
+  const i = s.habits.findIndex((x) => x.id === id);
+  const h = s.habits[i];
+  const [name, setName] = useState(h?.title ?? '');
+  const { gentle } = useHabitsToday();
+  const [goal, setGoal] = useState(h?.goal ?? 1);
+  if (!h) return null;
+  const today = s.habitLog[s.today]?.[h.id] ?? 0;
+  const unit = h.icon === 'water' ? 'glass' : 'time';
+  const plural = (n: number) => `${n} ${n === 1 ? unit : unit === 'glass' ? 'glasses' : 'times'}`;
+  const save = () => {
+    const title = name.trim() || h.title;
+    dispatch({ type: 'updateHabit', id, patch: { title, gentleTitle: title === h.title ? h.gentleTitle : undefined, goal: goal > 1 ? goal : undefined } });
+    // A shorter goal shouldn't leave today's count above it.
+    if (today > Math.max(1, goal)) dispatch({ type: 'habit', id, value: Math.max(1, goal) });
+    onClose();
+  };
+  const del = () => {
+    dispatch({ type: 'remove', list: 'habits', ids: [id] });
+    undo.show(`“${h.title}” deleted`, () => dispatch({ type: 'restore', list: 'habits', items: [[i, h]] }));
+    onClose();
+  };
+  return (
+    <Sheet a="Edit " b="habit" onClose={onClose}>
+      <Field value={name} onChange={setName} label="Habit name" />
+      <Stepper label="Daily goal" value={goal} text={goal === 1 ? 'Once' : plural(goal)} min={1} max={20} onChange={setGoal} />
+      {h.goal && h.goal > 1 && <Stepper label="Today" value={today} text={`${today} / ${goalOf(h, gentle)}`} min={0} max={goalOf(h, gentle)} onChange={(v) => dispatch({ type: 'habit', id, value: v })} />}
+      <Pair items={[['Move up', UP, () => dispatch({ type: 'moveHabit', id, dir: -1 }), i === 0], ['Move down', DOWN, () => dispatch({ type: 'moveHabit', id, dir: 1 }), i === s.habits.length - 1]]} />
+      <Cta label="Save" arrow={false} disabled={!name.trim()} onPress={save} />
+      <DangerBtn label="Delete habit" onPress={del} />
+    </Sheet>
+  );
+}
+
+function HabitRow({ h, gentle, tint, onEdit }: { h: Habit; gentle: boolean; tint: string; onEdit: () => void }) {
   const t = useTheme();
   const { s, dispatch } = useStore();
   const v = s.habitLog[s.today]?.[h.id] ?? 0;
   const goal = goalOf(h, gentle);
   const on = v >= goal;
   const n = streak(h, s.habitLog, s.today, s.gentle, s.cycle);
-  const meta = h.goal ? `${on ? 'Done' : 'Glasses'} · ${n}-day streak` : n ? `${n}-day streak` : 'New · start today';
+  const meta = h.goal ? `${on ? 'Done' : h.icon === 'water' ? 'Glasses' : 'Times'} · ${n}-day streak` : n ? `${n}-day streak` : 'New · start today';
   const pop = usePop(on, 1);
   const shrink = usePop(!on, 0.9);
   return (
     <View style={[st.habit, { backgroundColor: t.card, borderColor: t.line }]}>
+      <Tap accessibilityRole="button" accessibilityLabel={`Edit ${titleOf(h, gentle)}`} onPress={onEdit} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, alignSelf: 'stretch' }}>
       <View style={[st.c40, { backgroundColor: tint }]}><PathIcon d={HABIT_PATH[h.icon]} size={20} color={t.ink} /></View>
       <View style={{ gap: 2, flexGrow: 1, flexShrink: 1 }}>
         <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink, opacity: on ? 0.55 : 1, textDecorationLine: on ? 'line-through' : 'none' }}>{titleOf(h, gentle)}</Text>
@@ -156,6 +198,7 @@ function HabitRow({ h, gentle, tint }: { h: Habit; gentle: boolean; tint: string
           <Text style={{ fontSize: 12, fontFamily: F[700], color: t.muted }}>{meta}</Text>
         </View>
       </View>
+      </Tap>
       {h.goal && on && <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted, paddingHorizontal: 6 }}>{v} / {goal}</Text>}
       {h.goal && !on && (
         <Tap accessibilityRole="button" accessibilityLabel="Add a glass" onPress={() => dispatch({ type: 'habit', id: h.id, value: Math.min(goal, v + 1) })} style={[st.count, { borderColor: t.line, backgroundColor: t.bg }]}>
@@ -178,6 +221,8 @@ export function Todos() {
   const { s, dispatch } = useStore();
   const [tab, setTab] = useState<0 | 1 | 2>(0);
   const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const undo = useUndo();
   const phase = cycleInfo(s.cycle, s.today)?.phase ?? 'follicular';
   const list = todoTab(s.todos, tab, s.today);
   const add = () => { const v = draft.trim(); if (!v) return; dispatch({ type: 'addTodo', todo: { id: 't' + Date.now(), t: v, e: 'Low', done: false } }); setDraft(''); setTab(0); };
@@ -206,37 +251,79 @@ export function Todos() {
           {list.map((x) => {
             const [bg, ink] = x.due && x.due > s.today ? [t.line, t.ink] : E[x.e];
             return (
-              <Tap key={x.id} accessibilityRole="checkbox" accessibilityLabel={x.t} accessibilityState={{ checked: x.done }} onPress={() => dispatch({ type: 'toggleTodo', id: x.id })} style={[st.task, { backgroundColor: t.card, borderColor: t.line }]}>
-                <View style={[st.tbox, x.done ? { backgroundColor: t.action } : { borderWidth: 1.5, borderColor: t.check, transform: [{ scale: 0.9 }] }]}>
-                  <Icon name="check" size={14} color={x.done ? t.onAction : 'transparent'} width={3.2} />
-                </View>
-                <Text style={{ flexGrow: 1, flexShrink: 1, fontSize: 15, fontFamily: F[700], color: t.ink, opacity: x.done ? 0.5 : 1, textDecorationLine: x.done ? 'line-through' : 'none' }}>{x.t}</Text>
-                <Text style={[st.tag, { backgroundColor: bg, color: ink }]}>{x.due && x.due > s.today ? WEEKDAYS[parts(x.due).wd].slice(0, 3) : `${x.e} energy`}</Text>
-              </Tap>
+              <View key={x.id} style={[st.task, { backgroundColor: t.card, borderColor: t.line }]}>
+                <Tap accessibilityRole="checkbox" accessibilityLabel={x.t} accessibilityState={{ checked: x.done }} onPress={() => dispatch({ type: 'toggleTodo', id: x.id })} hitSlop={12}>
+                  <View style={[st.tbox, x.done ? { backgroundColor: t.action } : { borderWidth: 1.5, borderColor: t.check, transform: [{ scale: 0.9 }] }]}>
+                    <Icon name="check" size={14} color={x.done ? t.onAction : 'transparent'} width={3.2} />
+                  </View>
+                </Tap>
+                <Tap accessibilityRole="button" accessibilityLabel={`Edit ${x.t}`} onPress={() => setEditing(x.id)} style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' }}>
+                  <Text style={{ flexGrow: 1, flexShrink: 1, fontSize: 15, fontFamily: F[700], color: t.ink, opacity: x.done ? 0.5 : 1, textDecorationLine: x.done ? 'line-through' : 'none' }}>{x.t}</Text>
+                  <Text style={[st.tag, { backgroundColor: bg, color: ink }]}>{x.due && x.due > s.today ? WEEKDAYS[parts(x.due).wd].slice(0, 3) : `${x.e} energy`}</Text>
+                </Tap>
+              </View>
             );
           })}
           {list.length === 0 && <Text style={{ padding: 20, textAlign: 'center', fontSize: 14, fontFamily: F[600], color: t.muted }}>Nothing here. Enjoy the calm.</Text>}
+          {tab === 2 && list.length > 0 && (
+            <Tap accessibilityRole="button" onPress={() => {
+              const items = s.todos.map((x, i) => [i, x] as [number, Todo]).filter(([, x]) => x.done);
+              dispatch({ type: 'remove', list: 'todos', ids: items.map(([, x]) => x.id) });
+              undo.show(items.length === 1 ? '1 task cleared' : `${items.length} tasks cleared`, () => dispatch({ type: 'restore', list: 'todos', items }));
+            }} style={{ minHeight: 44, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontSize: 14, fontFamily: F[800], color: t.muted }}>Clear done tasks</Text>
+            </Tap>
+          )}
         </Rise>
       </ScrollView>
+      {editing && <TodoSheet id={editing} onClose={() => setEditing(null)} />}
     </View>
+  );
+}
+
+function TodoSheet({ id, onClose }: { id: string; onClose: () => void }) {
+  const { s, dispatch } = useStore();
+  const undo = useUndo();
+  const i = s.todos.findIndex((x) => x.id === id);
+  const x = s.todos[i];
+  const [text, setText] = useState(x?.t ?? '');
+  const [e, setE] = useState<Energy>(x?.e ?? 'Low');
+  const [day, setDay] = useState<DayPick | null>(x ? todoDay(x.due, s.today) : 'any');
+  if (!x) return null;
+  const save = () => {
+    // Keep an unusual date (one none of the options give) unless she picks a new one.
+    const due = day === null ? x.due : dueFor(day, s.today);
+    dispatch({ type: 'updateTodo', id, patch: { t: text.trim() || x.t, e, due } });
+    onClose();
+  };
+  const del = () => {
+    dispatch({ type: 'remove', list: 'todos', ids: [id] });
+    undo.show('Task deleted', () => dispatch({ type: 'restore', list: 'todos', items: [[i, x]] }));
+    onClose();
+  };
+  return (
+    <Sheet a="Edit " b="task" onClose={onClose}>
+      <Field value={text} onChange={setText} label="Task name" max={80} />
+      <Label>Energy it needs</Label>
+      <Seg value={e} onChange={setE} options={[['High', 'High'], ['Medium', 'Medium'], ['Low', 'Low']]} />
+      <Label>When</Label>
+      <Seg value={day} onChange={setDay} options={[['any', 'Anytime'], ['tomorrow', 'Tomorrow'], ['weekend', 'Weekend'], ['nextweek', 'Next week']]} />
+      <Cta label="Save" arrow={false} disabled={!text.trim()} onPress={save} />
+      <DangerBtn label="Delete task" onPress={del} />
+    </Sheet>
   );
 }
 
 function NameSheet({ title, placeholder, onClose, onAdd }: { title: string; placeholder: string; onClose: () => void; onAdd: (name: string) => void }) {
   const t = useTheme();
   const [name, setName] = useState('');
-  const { bottom } = useTop();
   return (
-    <>
-      <Animated.View entering={FadeIn.duration(300)} style={[StyleSheet.absoluteFill, { backgroundColor: t.scrim }]}><Tap accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
-      <Animated.View entering={SlideInDown.duration(450)} style={[st.sheet, { backgroundColor: t.bg, paddingBottom: bottom }]}>
-        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
-        <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 33.6, color: t.ink }}>New <Text style={{ fontFamily: F.serifItalic }}>{title}</Text></Text>
-        <TextInput value={name} onChangeText={setName} placeholder={placeholder} placeholderTextColor={t.muted} autoFocus accessibilityLabel={`${title} name`} maxLength={40}
-          style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
-        <Cta label="Add" arrow={false} disabled={!name.trim()} onPress={() => onAdd(name.trim())} />
-      </Animated.View>
-    </>
+    <Sheet a="New " b={title} onClose={onClose}>
+      <TextInput value={name} onChangeText={setName} placeholder={placeholder} placeholderTextColor={t.muted} autoFocus accessibilityLabel={`${title} name`} maxLength={40}
+        onSubmitEditing={() => name.trim() && onAdd(name.trim())} returnKeyType="done"
+        style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
+      <Cta label="Add" arrow={false} disabled={!name.trim()} onPress={() => onAdd(name.trim())} />
+    </Sheet>
   );
 }
 

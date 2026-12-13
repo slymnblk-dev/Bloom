@@ -10,6 +10,7 @@ import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic } from '@
 import { StoreProvider, useStore } from '@/state/store';
 import { ThemeProvider, dark, light } from '@/theme/theme';
 import { Splash } from '@/ui/Splash';
+import { UndoProvider } from '@/ui/Undo';
 
 function Themed() {
   const { s } = useStore();
@@ -18,6 +19,7 @@ function Themed() {
   useReminderSync();
   return (
     <ThemeProvider theme={t}>
+      <UndoProvider>
       {/* Status bar hidden by default for a calm, full-screen feel. */}
       <StatusBar style={t.dark ? 'light' : 'dark'} hidden />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: t.bg }, animation: 'fade' }}>
@@ -31,6 +33,7 @@ function Themed() {
           <Stack.Screen key={n} name={n} options={{ animation: 'slide_from_right' }} />
         ))}
       </Stack>
+      </UndoProvider>
       <Splash />
     </ThemeProvider>
   );
