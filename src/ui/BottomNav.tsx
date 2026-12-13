@@ -13,7 +13,7 @@ type BottomTabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs
 
 const TABS: [string, IconName, string][] = [['index', 'today', 'Today'], ['calendar', 'cal', 'Calendar'], ['insights', 'chart', 'Insights']];
 // Screens that live "under Today": the bar shows Today as current.
-const UNDER_TODAY = ['skin', 'habits', 'todos'];
+const UNDER_TODAY = ['habits', 'todos'];
 
 export function BottomNav({ state, navigateToTab }: BottomTabBarProps) {
   const t = useTheme();

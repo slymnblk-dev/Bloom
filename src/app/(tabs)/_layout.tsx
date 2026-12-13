@@ -10,7 +10,6 @@ export default function TabsLayout() {
     <Tabs tabBar={(p) => <BottomNav {...p} />} screenOptions={{ headerShown: false, animation: 'none' }}>
       <Tabs.Screen name="index" />
       <Tabs.Screen name="calendar" />
-      <Tabs.Screen name="skin" />
       <Tabs.Screen name="workouts" />
       <Tabs.Screen name="habits" />
       <Tabs.Screen name="todos" />

@@ -38,7 +38,7 @@ ALLOW = {'profile': [LIFE_ROW], 'profile-dark': [LIFE_ROW], 'profile-delete': [L
 CASES = [
     # Today = the approved G design: one area at a time (5th item: taps done in the app only).
     ('g-cycle', 'G2Cycle.dc.html', '/?demo=luteal', []),
-    ('g-skin', 'G2Skin.dc.html', '/?demo=luteal', [], ['Skin', 'label:Gentle cleanser']),
+    ('g-skin', 'G2Skin.dc.html', '/?demo=luteal', [], ['Skin']),
     ('g-move', 'G2Move.dc.html', '/?demo=luteal', [], ['Move']),
     ('g-eat', 'G2Eat.dc.html', '/?demo=luteal', [], ['Eat', 'label:Dark chocolate + almonds']),
     ('g-habits', 'G2Habits.dc.html', '/?demo=luteal', [], ['Habits']),
@@ -47,7 +47,7 @@ CASES = [
     ('log', 'LogPeriod.dc.html', '/log?demo=luteal', []),
     ('log-saved', 'LogPeriod.dc.html', '/log?demo=luteal', ['Save']),
     ('splash', 'SplashA.dc.html', '/?demo=luteal&splash=hold', []),
-    ('g-dark', 'G2Dark.dc.html', '/?demo=luteal&theme=dark', [], ['Skin', 'label:Gentle cleanser']),
+    ('g-dark', 'G2Dark.dc.html', '/?demo=luteal&theme=dark', [], ['Skin']),
     ('calendar-dark', 'CalendarDark.dc.html', '/calendar?theme=dark', []),
     ('log-dark', 'LogPeriodDark.dc.html', '/log?theme=dark', []),
     # Onboarding (fresh user). 5th item: taps done in the app only, to reach the board's state.
@@ -71,13 +71,11 @@ CASES = [
     ('profile-dark', 'ProfileDark.dc.html', '/profile?demo=luteal&theme=dark', []),
     ('reminders-dark', 'RemindersDark.dc.html', '/reminders?demo=luteal&theme=dark', []),
     ('profile-delete-dark', 'ProfileDeleteDark.dc.html', '/profile?demo=luteal&theme=dark', [], ['label:Delete all my data']),
-    ('skin', 'Skin.dc.html', '/skin?demo=luteal', []),
     ('skin-diary', 'SkinDiary.dc.html', '/skin-diary?demo=luteal', []),
     ('skin-diary-saved', 'SkinDiary.dc.html', '/skin-diary?demo=luteal', ['Save']),
     ('skin-pattern', 'SkinPattern.dc.html', '/skin-pattern?demo=luteal', []),
     ('shelf', 'Shelf.dc.html', '/shelf?demo=luteal', []),
     ('avatar-edit', 'AvatarEdit.dc.html', '/avatar-edit?demo=luteal', []),
-    ('skin-dark', 'SkinDark.dc.html', '/skin?demo=luteal&theme=dark', []),
     ('skin-diary-dark', 'SkinDiaryDark.dc.html', '/skin-diary?demo=luteal&theme=dark', []),
     ('shelf-dark', 'ShelfDark.dc.html', '/shelf?demo=luteal&theme=dark', []),
     ('spaces', 'Spaces.dc.html', '/spaces?demo=luteal', []),
@@ -248,8 +246,7 @@ def flows(page, base):
         go('/skin-diary?demo=luteal'); page.get_by_label('Glowing', exact=True).click(); page.get_by_label('Forehead', exact=True).click(); see('Forehead, Chin')
         tap('Save'); see('logged'); tap('See your pattern'); see('You often break out')
     def steps():
-        go('/?demo=luteal'); tap('Skin'); page.get_by_label('Gentle cleanser', exact=True).click(); see('1 / 4 done')
-        page.get_by_text('Diary, pattern and shelf', exact=True).click(); see('Your pattern'); see('My shelf')
+        go('/?demo=luteal'); tap('Skin'); see('Your pattern'); see('My shelf'); page.get_by_label('Skin diary, Logged today', exact=True).click(); see('How’s your skin')
     def shelf():
         go('/shelf?demo=luteal'); tap('Add product'); page.get_by_label('Product name').fill('Vitamin C serum'); tap('Add to shelf'); see('Vitamin C serum')
         tap('Night'); assert page.locator('text="SPF 50 fluid" >> visible=true').count() == 0, 'SPF (AM) should hide at Night'
@@ -298,7 +295,7 @@ def flows(page, base):
     only = os.environ.get('FLOWS')
     for name, fn in [('Log a past day from Calendar, then edit it', past_log), ('Remove a wrong period (two taps)', remove_period), ('Pregnant: predictions pause', stage_pregnant), ('Irregular cycle: "about" wording', irregular), ('Workout: swap, save, play to the end', workout), ('Player timer counts down and pauses', player_pause), ('Food: tick one, done', food),
                      ('Insights: empty until 2 cycles, then stats', insights_flow), ('Spaces: turn one off, its area leaves Today', spaces_toggle), ('Today: switch areas, tick a pick', area_switch),
-                     ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Tonight’s steps tick off', steps), ('Shelf: add product, Night tab filters', shelf),
+                     ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Skin tools open from Today', steps), ('Shelf: add product, Night tab filters', shelf),
                      ('Pattern waits for enough logs', pattern_empty), ('Small phone (iPhone SE): onboarding works, nothing hidden behind Save', small_phone), ('Delete: short press does nothing, hold deletes, start fresh', delete_all), ('Edit name -> Today greets her', name_and_theme),
                      ('Change cycle length in Profile', cycle_length), ('Full onboarding -> Today with day 4, tip, chosen areas', onboarding), ('Goals need at least one pick', goals_required),
                      ('Skip onboarding -> Today without predictions', skip), ('Data survives a reload', saved_after_reload), ('Damaged data: app still opens, data kept aside', damaged_data),('Mood + high energy saved from the log', mood), ('Log period -> Today shows day 1', log_period), ('Smart default: No period mid-cycle', no_period),

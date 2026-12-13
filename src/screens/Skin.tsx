@@ -29,7 +29,7 @@ const P = {
 };
 const dayLabel = (d: string) => { const p = parts(d); return `${WEEKDAYS[p.wd].slice(0, 3)}, ${p.d} ${MONTHS[p.m].slice(0, 3)}`; };
 
-function Header({ title, label = 'Back', back = '/skin' }: { title: string; label?: string; back?: any }) {
+function Header({ title, label = 'Back', back = '/' }: { title: string; label?: string; back?: any }) {
   const t = useTheme();
   const { top } = useTop();
   return (
@@ -53,51 +53,6 @@ function Title({ a, b, sub, size = 36 }: { a: string; b: string; sub: string; si
 }
 
 // ---- Skin hub (tab) --------------------------------------------------------------
-export function SkinHub() {
-  const t = useTheme();
-  const { s, dispatch } = useStore();
-  const insets = useSafeAreaInsets();
-  const info = cycleInfo(s.cycle, s.today);
-  const phase = info?.phase ?? 'follicular';
-  const hub = SKIN_HUB[phase];
-  const pat = skinPattern(s.cycle, s.skin);
-  // Forecast and tonight's steps live on Today; this page is the deeper tools.
-  const rows: [string, string, string, string, string, IconName, boolean][] = [
-    ['/skin-diary', 'Skin diary', s.skin[s.today] ? 'Logged today' : 'Log today', t.tintPeriod, t.onTintPeriod, 'diary', false],
-    ['/skin-pattern', 'Your pattern', pat.ready ? 'New insight' : `${pat.logs} of 14 logs`, t.tintLut, t.onTintLut, 'chart', pat.ready],
-    ['/shelf', 'My shelf', `${s.shelf.length} product${s.shelf.length === 1 ? '' : 's'}`, t.tintOv, t.onTintOv, 'sparkle', false],
-  ];
-  return (
-    <View style={{ flex: 1, backgroundColor: t.bg }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
-        <Rise delay={0} style={[st.hero, { paddingTop: Math.max(50, insets.top + 6), backgroundColor: t.tintPeriod }]}>
-          <View style={[st.heroDeco, { backgroundColor: t.hero.period.deco }]} />
-          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{PHASE_SHORT[phase]} · day {info.day}</Text>}
-          <View style={{ gap: 4 }}>
-            <Text accessibilityRole="header" style={{ fontFamily: F.serifItalic, fontSize: 46, lineHeight: 46, color: t.ink }}>{PHASES[phase].skin.title}</Text>
-            <Text style={{ fontSize: 14, fontFamily: F[600], color: t.onTintPeriod }}>{hub.line}</Text>
-          </View>
-        </Rise>
-        <Rise delay={50} style={{ marginTop: 16, marginHorizontal: 16, gap: 10 }}>
-          {rows.map(([href, a, b, bg, ink, icon, dot]) => (
-            <Tap key={href} accessibilityRole="link" accessibilityLabel={`${a}, ${b}`} onPress={() => router.push(href as any)} style={[st.row, { backgroundColor: t.card, borderColor: t.line }]}>
-              <View style={[st.ic52, { backgroundColor: bg }]}><Icon name={icon} size={24} color={ink} /></View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <Text style={{ fontSize: 16, fontFamily: F[800], color: t.ink }}>{a}</Text>
-                  {dot && <View accessibilityLabel="New" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.phase.period }} />}
-                </View>
-                <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{b}</Text>
-              </View>
-              <Icon name="chevR" size={18} color={t.muted} />
-            </Tap>
-          ))}
-        </Rise>
-      </ScrollView>
-    </View>
-  );
-}
-
 // ---- Skin diary ----------------------------------------------------------------------
 export function SkinDiary() {
   const t = useTheme();
@@ -144,7 +99,7 @@ export function SkinDiary() {
         </View>
         <Bottom>
           <Cta label="See your pattern" arrow={false} onPress={() => router.replace('/skin-pattern')} />
-          <LinkBtn label="Back to Skin" onPress={() => goBack('/skin')} />
+          <LinkBtn label="Back to today" onPress={() => goBack('/')} />
         </Bottom>
       </Page>
     );

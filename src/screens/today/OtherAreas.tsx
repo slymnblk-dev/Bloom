@@ -1,4 +1,4 @@
-// Skin, Move, Eat, Habits and To-dos areas (boards G2Skin, G2Move, G2Eat,
+// Skin (forecast + diary, pattern, shelf), Move, Eat, Habits and To-dos areas (boards G2Skin, G2Move, G2Eat,
 // G2Habits, G2Todos).
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -14,7 +14,8 @@ import { ENERGY_TIP, HabitIcon, isDone, streak, titleOf, todoTab } from '@/lib/h
 import { Icon, IconName } from '@/ui/Icon';
 import { Float, Tap } from '@/ui/motion';
 import { useHabitsToday } from '../Spaces';
-import { AreaHero, CheckRow, LABEL, MoreLink, SectionHead, Sparkle, st, useTints } from './parts';
+import { AreaHero, CheckRow, LABEL, SectionHead, Sparkle, Tint, st, useTints } from './parts';
+import { skinPattern } from '@/lib/skin';
 
 function usePhase() {
   const { s } = useStore();
@@ -27,23 +28,36 @@ export function SkinArea() {
   const { s, dispatch } = useStore();
   const phase = usePhase();
   const pc = PHASES[phase].skin;
-  const steps = SKIN_HUB[phase].steps;
-  const done = s.routine[s.today] ?? [];
+  const pat = skinPattern(s.cycle, s.skin);
+  // Her skin tools, right on Today (diary, pattern, shelf).
+  const tools: [string, string, string, Tint, IconName, boolean][] = [
+    ['/skin-diary', 'Skin diary', s.skin[s.today] ? 'Logged today' : 'Log today', tints.skin, 'diary', false],
+    ['/skin-pattern', 'Your pattern', pat.ready ? 'New insight' : `${pat.logs} of 14 logs`, tints.lut, 'chart', pat.ready],
+    ['/shelf', 'My shelf', `${s.shelf.length} product${s.shelf.length === 1 ? '' : 's'}`, tints.eat, 'sparkle', false],
+  ];
   return (
     <>
       <AreaHero tint={tints.skin} label="Skin forecast" title={pc.title} line={pc.text} deco={170}>
-        <Float style={{ position: 'absolute', right: 26, top: 22 }}><Sparkle size={60} color={t.card} /></Float>
+        <Float style={{ position: 'absolute', right: 26, top: 22, opacity: t.dark ? 0.55 : 1 }}><Sparkle size={60} color={t.dark ? tints.skin.ink : t.card} /></Float>
         <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
           {pc.chips.map((c) => <Text key={c} style={[st.chip, { backgroundColor: t.card, color: tints.skin.ink }]}>{c}</Text>)}
         </View>
       </AreaHero>
-      <SectionHead a="Tonight’s " b="steps" right={`${done.length} / ${steps.length} done`} />
-      <View style={st.list}>
-        {steps.slice(0, 3).map(([a, b], i) => (
-          <CheckRow key={a} title={a} sub={b} on={done.includes(i)} strike fill={t.phase.period} mark="#FFFFFF" onPress={() => dispatch({ type: 'routine', date: s.today, i })} />
+      <View style={[st.list, { marginTop: 12, gap: 10 }]}>
+        {tools.map(([href, title, sub, tint, icon, dot]) => (
+          <Tap key={href} accessibilityRole="link" accessibilityLabel={`${title}, ${sub}`} onPress={() => router.push(href as any)} style={[a.tool, { backgroundColor: t.card, borderColor: t.line }]}>
+            <View style={[a.ic52, { backgroundColor: tint.bg }]}><Icon name={icon} size={24} color={tint.chip} /></View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text style={{ fontSize: 16, fontFamily: F[800], color: t.ink }}>{title}</Text>
+                {dot && <View accessibilityLabel="New" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.phase.period }} />}
+              </View>
+              <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{sub}</Text>
+            </View>
+            <Icon name="chevR" size={18} color={t.muted} />
+          </Tap>
         ))}
       </View>
-      <MoreLink label="Diary, pattern and shelf" onPress={() => router.push('/skin')} />
     </>
   );
 }
@@ -185,6 +199,8 @@ export function TodosArea() {
 }
 
 const a = StyleSheet.create({
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderWidth: 1, borderRadius: 26 },
+  ic52: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   moveHero: { marginTop: 16, marginHorizontal: 16, borderRadius: 32, padding: 22, overflow: 'hidden', gap: 14, height: 300 },
   pill: { minHeight: 44, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 8 },
   why: { padding: 16, flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
