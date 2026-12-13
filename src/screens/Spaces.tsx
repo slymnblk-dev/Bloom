@@ -36,7 +36,7 @@ function Header({ title, back = '/', label = 'Back', right }: { title: string; b
 }
 
 // ---- Spaces ----------------------------------------------------------------------
-const SP: [SpaceKey | 'cycle', string, string, string][] = [['cycle', 'Cycle', 'Core · always on', 'today'], ['skin', 'Skin', 'Forecast + routines', 'skin'], ['work', 'Move', 'Moves by phase', 'work'], ['food', 'Eat', 'What to eat when', 'food'], ['mood', 'Mood', 'On the Cycle area', 'mood'], ['habit', 'Habits', 'Gentle streaks', 'habit'], ['todo', 'To-dos', 'Energy-smart lists', 'todo']];
+const SP: [SpaceKey | 'cycle', string, string, string][] = [['cycle', 'Cycle', 'Core · always on', 'today'], ['skin', 'Skin', 'Forecast + routines', 'skin'], ['work', 'Move', 'Moves by phase', 'work'], ['food', 'Eat', 'What to eat when', 'food'], ['mood', 'Mood', 'In your daily log', 'mood'], ['habit', 'Habits', 'Gentle streaks', 'habit'], ['todo', 'To-dos', 'Energy-smart lists', 'todo']];
 
 export function Spaces() {
   const t = useTheme();
@@ -67,21 +67,6 @@ export function Spaces() {
             </Tap>
           );
         })}
-      </Rise>
-      <Rise delay={150} style={{ paddingTop: 14, paddingHorizontal: 24, gap: 8 }}>
-        <Text style={[LABEL, { color: t.muted }]}>Coming soon · tap to get notified</Text>
-        <View style={{ flexDirection: 'row', gap: 8, overflow: 'hidden' }}>
-          {['Face yoga', 'Style', 'Hair', 'Makeup'].map((l) => {
-            const on = s.notify.includes(l);
-            return (
-              <Tap key={l} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => dispatch({ type: 'notify', label: l })}
-                style={[st.soon, on ? { backgroundColor: t.tintLut, borderWidth: 1, borderColor: t.tintLut } : { borderWidth: 1, borderStyle: 'dashed', borderColor: t.check }]}>
-                {on && <Icon name="check" size={14} color={t.onTintLut} width={2.6} />}
-                <Text style={{ fontSize: 13, fontFamily: F[800], color: on ? t.onTintLut : t.ink }}>{l}</Text>
-              </Tap>
-            );
-          })}
-        </View>
       </Rise>
     </Page>
   );

@@ -108,7 +108,9 @@ describe('logging a period', () => {
     expect(applyPeriodLog(MIA, '2026-12-09', 2)).toBe(MIA);
   });
   it('picks a smart default on the Log screen', () => {
-    expect(defaultMode(cycleInfo(MIA, '2026-12-09'), MIA, '2026-12-09')).toBe(0); // 6 days before
+    expect(defaultMode(cycleInfo(MIA, '2026-12-09'), MIA, '2026-12-09')).toBe(2); // 6 days before: no period yet
+    expect(defaultMode(cycleInfo(MIA, '2026-12-13'), MIA, '2026-12-13')).toBe(0); // 2 days before
+    expect(defaultMode(cycleInfo(MIA, '2026-12-18'), MIA, '2026-12-18')).toBe(0); // late
     expect(defaultMode(cycleInfo(MIA, '2026-11-28'), MIA, '2026-11-28')).toBe(2); // mid-cycle
     const inP = base(['2026-12-08']);
     expect(defaultMode(cycleInfo(inP, '2026-12-09'), inP, '2026-12-09')).toBe(1); // during period

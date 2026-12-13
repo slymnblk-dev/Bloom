@@ -325,7 +325,7 @@ export function Insights() {
           <View style={[st.c44, { backgroundColor: t.card }]}><Icon name="energy" size={22} color={t.onTintOv} /></View>
           <View style={{ gap: 2, flex: 1 }}>
             <Text style={[LABEL, { color: t.onTintOv }]}>Your pattern</Text>
-            <Text style={{ fontSize: 14, fontFamily: F[700], lineHeight: 18.9, color: t.onTintOv }}>{ins.energyPhase ? `You log high energy most in your ${ins.energyPhase} phase.` : 'Tap Energy on the Calendar on good days to find your pattern.'}</Text>
+            <Text style={{ fontSize: 14, fontFamily: F[700], lineHeight: 18.9, color: t.onTintOv }}>{ins.energyPhase ? `You log high energy most in your ${ins.energyPhase} phase.` : 'Tap High energy in your log on good days to find your pattern.'}</Text>
           </View>
         </Rise>
       </ScrollView>

@@ -25,7 +25,8 @@ export const getLang = () => current;
 const esc = (s: string) => s.replace(/[.*+?^$()|[\]\\]/g, '\\$&');
 const compiled = DE_PATTERNS.map(([en, de]) => {
   const names: string[] = [];
-  const src = esc(en).replace(/\{(\w+)\}/g, (_, n) => { names.push(n); return '(.+?)'; });
+  // {rest} may span " · " parts; every other placeholder stays inside one part.
+  const src = esc(en).replace(/\{(\w+)\}/g, (_, n) => { names.push(n); return n === 'rest' ? '(.+?)' : '((?:(?! · ).)+?)'; });
   return { re: new RegExp('^' + src + '$'), names, de };
 });
 

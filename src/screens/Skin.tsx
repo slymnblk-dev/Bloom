@@ -11,7 +11,7 @@ import { cycleInfo, phaseForDay } from '@/lib/cycle';
 import { MONTHS, WEEKDAYS, parts } from '@/lib/dates';
 import { PHASES, PHASE_SHORT, SKIN_HUB } from '@/lib/content';
 import { NOTES, Product, RATES, SkinEntry, TIP_LABEL, TipKey, ZONES, shelfFilter, skinPattern, whenLabel } from '@/lib/skin';
-import { Icon, PathIcon } from '@/ui/Icon';
+import { Icon, IconName, PathIcon } from '@/ui/Icon';
 import { AvatarFace } from '@/ui/Avatar';
 import { BarSeg, Rise, Tap, usePop } from '@/ui/motion';
 import { Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
@@ -60,12 +60,12 @@ export function SkinHub() {
   const info = cycleInfo(s.cycle, s.today);
   const phase = info?.phase ?? 'follicular';
   const hub = SKIN_HUB[phase];
-  const done = s.routine[s.today] ?? [];
   const pat = skinPattern(s.cycle, s.skin);
-  const tiles: [string, string, string, string, string, string, boolean][] = [
-    ['/skin-diary', 'Skin diary', s.skin[s.today] ? 'Logged today' : 'Log today', t.tintPeriod, t.onTintPeriod, P.camera, false],
-    ['/skin-pattern', 'Your pattern', pat.ready ? 'New insight' : `${pat.logs} of 14 logs`, t.tintFoll, t.onTintFoll, P.spark, pat.ready],
-    ['/shelf', 'My shelf', `${s.shelf.length} product${s.shelf.length === 1 ? '' : 's'}`, t.tintLut, t.onTintLut, P.bottle, false],
+  // Forecast and tonight's steps live on Today; this page is the deeper tools.
+  const rows: [string, string, string, string, string, IconName, boolean][] = [
+    ['/skin-diary', 'Skin diary', s.skin[s.today] ? 'Logged today' : 'Log today', t.tintPeriod, t.onTintPeriod, 'diary', false],
+    ['/skin-pattern', 'Your pattern', pat.ready ? 'New insight' : `${pat.logs} of 14 logs`, t.tintLut, t.onTintLut, 'chart', pat.ready],
+    ['/shelf', 'My shelf', `${s.shelf.length} product${s.shelf.length === 1 ? '' : 's'}`, t.tintOv, t.onTintOv, 'sparkle', false],
   ];
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -78,43 +78,23 @@ export function SkinHub() {
             <Text style={{ fontSize: 14, fontFamily: F[600], color: t.onTintPeriod }}>{hub.line}</Text>
           </View>
         </Rise>
-        <Rise delay={50} style={{ marginTop: 14, marginHorizontal: 16, flexDirection: 'row', gap: 8 }}>
-          {tiles.map(([href, a, b, bg, ink, d, dot]) => (
-            <Tap key={href} accessibilityRole="link" accessibilityLabel={`${a}, ${b}`} onPress={() => router.push(href as any)} style={[st.tile, { backgroundColor: t.card, borderColor: t.line }]}>
-              {dot && <View accessibilityLabel="New" style={{ position: 'absolute', top: 12, right: 12, width: 8, height: 8, borderRadius: 4, backgroundColor: t.phase.period }} />}
-              <View style={[st.ic34, { backgroundColor: bg }]}><PathIcon d={d} size={17} color={ink} /></View>
-              <View style={{ gap: 1 }}>
-                <Text style={{ fontSize: 13, fontFamily: F[800], color: t.ink }}>{a}</Text>
-                <Text style={{ fontSize: 11, fontFamily: F[700], color: t.muted }}>{b}</Text>
+        <Rise delay={50} style={{ marginTop: 16, marginHorizontal: 16, gap: 10 }}>
+          {rows.map(([href, a, b, bg, ink, icon, dot]) => (
+            <Tap key={href} accessibilityRole="link" accessibilityLabel={`${a}, ${b}`} onPress={() => router.push(href as any)} style={[st.row, { backgroundColor: t.card, borderColor: t.line }]}>
+              <View style={[st.ic52, { backgroundColor: bg }]}><Icon name={icon} size={24} color={ink} /></View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Text style={{ fontSize: 16, fontFamily: F[800], color: t.ink }}>{a}</Text>
+                  {dot && <View accessibilityLabel="New" style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: t.phase.period }} />}
+                </View>
+                <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{b}</Text>
               </View>
+              <Icon name="chevR" size={18} color={t.muted} />
             </Tap>
           ))}
         </Rise>
-        <Rise delay={100} style={{ paddingTop: 16, paddingHorizontal: 16, gap: 8 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', paddingHorizontal: 8, paddingBottom: 2 }}>
-            <Text style={{ fontFamily: F.serif, fontSize: 24, lineHeight: 24, color: t.ink }}>Tonight’s <Text style={{ fontFamily: F.serifItalic }}>steps</Text></Text>
-            <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted }}>{done.length} / {hub.steps.length} done</Text>
-          </View>
-          {hub.steps.map(([a, b], i) => <Step key={a} title={a} sub={b} on={done.includes(i)} onPress={() => dispatch({ type: 'routine', date: s.today, i })} />)}
-        </Rise>
       </ScrollView>
     </View>
-  );
-}
-
-function Step({ title, sub, on, onPress }: { title: string; sub: string; on: boolean; onPress: () => void }) {
-  const t = useTheme();
-  const pop = usePop(!on, 0.92);
-  return (
-    <Tap accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={title} onPress={onPress} style={[st.step, { backgroundColor: t.card, borderColor: t.line }]}>
-      <Animated.View style={[st.box, on ? { backgroundColor: t.phase.period } : { backgroundColor: t.bg, borderWidth: 1.5, borderColor: t.check }, pop]}>
-        <Icon name="check" size={16} color={on ? '#FFFFFF' : 'transparent'} width={3} />
-      </Animated.View>
-      <View style={{ gap: 2, flexGrow: 1, flexShrink: 1 }}>
-        <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink, opacity: on ? 0.55 : 1, textDecorationLine: on ? 'line-through' : 'none' }}>{title}</Text>
-        <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{sub}</Text>
-      </View>
-    </Tap>
   );
 }
 
@@ -416,7 +396,8 @@ const st = StyleSheet.create({
   hero: { borderBottomLeftRadius: 40, borderBottomRightRadius: 40, paddingHorizontal: 20, paddingBottom: 24, overflow: 'hidden', gap: 14 },
   heroDeco: { position: 'absolute', right: -60, top: -30, width: 230, height: 230, borderRadius: 115 },
   chip: { alignSelf: 'flex-start', fontSize: 12, fontFamily: F[800], paddingVertical: 7, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden' },
-  tile: { flex: 1, height: 92, borderRadius: 22, borderWidth: 1, padding: 12, justifyContent: 'space-between' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderWidth: 1, borderRadius: 26 },
+  ic52: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   ic34: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
   ic38: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   step: { minHeight: 64, borderWidth: 1, borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },

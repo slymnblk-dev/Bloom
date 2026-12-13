@@ -20,6 +20,7 @@ export const PATHS = {
   mood: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM8.5 14.5s1.3 2 3.5 2 3.5-2 3.5-2M9 9.5h.01M15 9.5h.01',
   energy: 'M13 2L4 14h7l-1 8 9-12h-7z',
   symptoms: 'M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M6 18l2-2M16 8l2-2',
+  diary: 'M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11',
   sparkle: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z',
   chart: 'M4 20V10M10 20V4M16 20v-7M21 20H3',
   play: 'M8 5l11 7-11 7z',
@@ -48,9 +49,9 @@ export function Icon({ name, size = 22, color, width = 1.8, join = true }: { nam
 
 const MOUTHS = ['M8 16.5s1.3-2 4-2 4 2 4 2', 'M8.5 15.5h7', 'M8.5 15s1.2 1 3.5 1 3.5-1 3.5-1', 'M8 14.5s1.3 2.5 4 2.5 4-2.5 4-2.5', 'M7.5 14h9s-1 4-4.5 4-4.5-4-4.5-4z'];
 
-export function MoodFace({ k, color }: { k: number; color: string }) {
+export function MoodFace({ k, color, size = 22 }: { k: number; color: string; size?: number }) {
   return (
-    <Svg width={22} height={22} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
       <Circle cx={12} cy={12} r={9} />
       <Path d="M9 10h.01M15 10h.01" />
       <Path d={MOUTHS[k]} />

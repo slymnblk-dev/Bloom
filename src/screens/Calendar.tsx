@@ -1,19 +1,19 @@
-// Calendar: matches prototype boards Calendar / CalendarDark.
+// Calendar: matches prototype boards Calendar / CalendarDark (simplified:
+// month + one card for the picked day).
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/ui/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { F, useTheme } from '@/theme/theme';
-import { Track, emptyLog, useStore } from '@/state/store';
+import { emptyLog, useStore } from '@/state/store';
 import { cycleInfo, dayMark, periodStartCovering } from '@/lib/cycle';
 import { stageRules } from '@/lib/lifeStage';
-import { MONTHS, daysInMonth, monthKey, parts, weekdayMon } from '@/lib/dates';
+import { MONTHS, daysInMonth, diffDays, monthKey, parts, shortDay, weekdayMon } from '@/lib/dates';
+import { phaseOnDate } from '@/lib/phaseOnDate';
 import { PHASE_SHORT, periodChip } from '@/lib/content';
-import { Icon, IconName } from '@/ui/Icon';
+import { Icon } from '@/ui/Icon';
 import { Rise, Tap } from '@/ui/motion';
-
-const TRACKS: [Track, IconName][] = [['Flow', 'skin'], ['Mood', 'mood'], ['Energy', 'energy'], ['Symptoms', 'symptoms']];
 
 export default function Calendar() {
   const t = useTheme();
@@ -38,7 +38,18 @@ export default function Calendar() {
 
   const shift = (n: number) => setYm(({ y, m }) => ({ y: m + n < 0 ? y - 1 : m + n > 11 ? y + 1 : y, m: (m + n + 12) % 12 }));
   const sp = parts(sel);
-  const selLabel = sel === s.today ? 'today' : `on ${MONTHS[sp.m].slice(0, 3)} ${sp.d}`;
+  // Selected day card: "Wed, 9 December" + where she is in her cycle that day.
+  const sd = shortDay(sel);
+  const cut = sd.lastIndexOf(' ') + 1;
+  const [dayA, dayB] = [sd.slice(0, cut), sd.slice(cut)];
+  const lower = (x: string) => x.charAt(0).toLowerCase() + x.slice(1);
+  const ph = sel <= s.today ? phaseOnDate(s.cycle, sel) : null;
+  const dayN = ph ? diffDays([...s.cycle.periodStarts].sort().filter((x) => x <= sel).pop()!, sel) + 1 : 0;
+  const mark = future ? dayMark(s.cycle, sel, s.today, rules) : null;
+  const daySub = sel === s.today && info
+    ? `${rules.phases ? `${PHASE_SHORT[info.phase]} · day ${info.day}` : `Day ${info.day}`} · ${lower(periodChip(info, opt))}`
+    : ph ? (rules.phases ? `${PHASE_SHORT[ph]} · day ${dayN}` : `Day ${dayN}`)
+    : mark === 'predicted' ? 'Period expected' : mark === 'fertile' ? 'Fertile window' : future ? 'Coming up' : '';
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
@@ -55,15 +66,6 @@ export default function Calendar() {
               <Icon name="chevR" size={18} color={t.ink} width={2} join={false} />
             </Tap>
           </View>
-        </Rise>
-
-        <Rise delay={50} style={st.chips}>
-          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{rules.phases ? `${PHASE_SHORT[info.phase]} · day ${info.day}` : `Day ${info.day}`}</Text>}
-          {info && <Text style={[st.chip, { color: t.onTintPeriod, backgroundColor: t.tintPeriod }]}>{periodChip(info, opt)}</Text>}
-          <Tap accessibilityRole="link" onPress={() => router.push('/log')} style={[st.periodBtn, { backgroundColor: t.action }]}>
-            <Icon name="plus" size={12} color={t.plusOnAction} width={3} join={false} />
-            <Text style={{ fontSize: 13, fontFamily: F[800], color: t.onAction }}>Period</Text>
-          </Tap>
         </Rise>
 
         <Rise delay={100} style={[st.calCard, { backgroundColor: t.card, borderColor: t.line, boxShadow: `0 12px 32px ${t.shadowSoft}` }]}>
@@ -108,20 +110,19 @@ export default function Calendar() {
         </Rise>
 
         <Rise delay={150} style={[st.logCard, { backgroundColor: t.panel }]}>
-          <Text style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 26, color: t.ink }}>
-            How do you feel <Text style={{ fontFamily: F.serifItalic }}>{selLabel}</Text>?
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 8, opacity: future ? 0.45 : 1 }}>
-            {TRACKS.map(([k, icon]) => {
-              const on = log.tracked[k];
-              return (
-                <Tap key={k} disabled={future} accessibilityRole="button" accessibilityState={{ selected: on, disabled: future }} onPress={() => dispatch({ type: 'track', date: sel, key: k })}
-                  style={[st.tile, on ? { backgroundColor: t.action } : { backgroundColor: t.card, borderWidth: 1, borderColor: t.panelLine }]}>
-                  <Icon name={icon} size={22} color={on ? t.onAction : t.ink} />
-                  <Text style={{ fontSize: 12, fontFamily: F[800], color: on ? t.onAction : t.ink }}>{k}</Text>
-                </Tap>
-              );
-            })}
+          <View style={st.dayHead}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Text style={{ fontFamily: F.serif, fontSize: 26, lineHeight: 26, color: t.ink }}>
+                {dayA}<Text style={{ fontFamily: F.serifItalic }}>{dayB}</Text>
+              </Text>
+              {!!daySub && <Text style={{ fontSize: 13, fontFamily: F[700], color: t.panelLabel }}>{daySub}</Text>}
+            </View>
+            {!future && (
+              <Tap accessibilityRole="link" accessibilityLabel={`Log ${MONTHS[sp.m]} ${sp.d}`} onPress={() => router.push(sel === s.today ? '/log' : { pathname: '/log', params: { date: sel } })} style={[st.logBtn, { backgroundColor: t.action }]}>
+                <Icon name="plus" size={16} color={t.plusOnAction} width={2.4} />
+                <Text style={{ fontSize: 14, fontFamily: F[800], color: t.onAction }}>Log</Text>
+              </Tap>
+            )}
           </View>
           <View style={{ gap: 6 }}>
             <Text style={{ fontSize: 12, fontFamily: F[700], color: t.panelLabel }}>Note</Text>
@@ -135,19 +136,11 @@ export default function Calendar() {
               style={[st.input, { borderColor: t.panelLine, backgroundColor: t.card, color: t.ink }]}
             />
           </View>
-          {!future && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              <Tap accessibilityRole="link" accessibilityLabel={`Log period on ${MONTHS[sp.m]} ${sp.d}`} onPress={() => router.push({ pathname: '/log', params: { date: sel } })} style={[st.act, { backgroundColor: t.action }]}>
-                <Icon name="plus" size={14} color={t.plusOnAction} width={2.6} />
-                <Text style={{ fontSize: 13, fontFamily: F[800], color: t.onAction }}>{covering ? 'Edit period' : 'Log period'}</Text>
-              </Tap>
-              {covering && (
-                <Tap accessibilityRole="button" onPress={() => { if (confirm) { dispatch({ type: 'removePeriod', start: covering }); setConfirm(false); } else setConfirm(true); }}
-                  style={[st.act, { backgroundColor: t.card, borderWidth: 1, borderColor: t.panelLine }]}>
-                  <Text style={{ fontSize: 13, fontFamily: F[800], color: t.danger }}>{confirm ? 'Tap again to remove' : 'Remove this period'}</Text>
-                </Tap>
-              )}
-            </View>
+          {covering && !future && (
+            <Tap accessibilityRole="button" onPress={() => { if (confirm) { dispatch({ type: 'removePeriod', start: covering }); setConfirm(false); } else setConfirm(true); }}
+              style={[st.act, { alignSelf: 'flex-start', backgroundColor: t.card, borderWidth: 1, borderColor: t.panelLine }]}>
+              <Text style={{ fontSize: 13, fontFamily: F[800], color: t.danger }}>{confirm ? 'Tap again to remove' : 'Remove this period'}</Text>
+            </Tap>
           )}
         </Rise>
       </ScrollView>
@@ -158,16 +151,14 @@ export default function Calendar() {
 const st = StyleSheet.create({
   head: { paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  chips: { paddingTop: 14, paddingHorizontal: 24, flexDirection: 'row', gap: 8 },
-  chip: { fontSize: 13, fontFamily: F[700], paddingVertical: 7, paddingHorizontal: 12, borderRadius: 14, overflow: 'hidden' },
-  periodBtn: { paddingVertical: 7, paddingHorizontal: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 4 },
   calCard: { marginTop: 16, marginHorizontal: 16, borderWidth: 1, borderRadius: 28, paddingTop: 14, paddingHorizontal: 10, paddingBottom: 10 },
   row7: { flexDirection: 'row' },
   cell: { flex: 1 },
   day: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 16, paddingTop: 8 },
   logCard: { marginTop: 14, marginHorizontal: 16, borderRadius: 28, paddingTop: 18, paddingHorizontal: 16, paddingBottom: 16, gap: 14 },
-  tile: { flex: 1, minHeight: 78, borderRadius: 20, alignItems: 'center', justifyContent: 'center', gap: 6 },
+  dayHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  logBtn: { minHeight: 44, paddingLeft: 12, paddingRight: 16, borderRadius: 22, flexDirection: 'row', alignItems: 'center', gap: 6 },
   act: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
   input: { minHeight: 46, borderRadius: 16, borderWidth: 1, paddingHorizontal: 14, fontSize: 14, fontFamily: F[500] },
 });

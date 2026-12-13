@@ -1,4 +1,5 @@
-// Log today: matches prototype boards LogPeriod / LogPeriodDark.
+// Log today: matches prototype boards LogPeriod / LogPeriodDark. The one place
+// to log: period, body, skin, mood and energy.
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '@/ui/Text';
@@ -11,13 +12,15 @@ import { F, useTheme } from '@/theme/theme';
 import { emptyLog, useStore } from '@/state/store';
 import { PeriodMode, cycleInfo, defaultMode } from '@/lib/cycle';
 import { shortDay } from '@/lib/dates';
-import { Icon } from '@/ui/Icon';
+import { getLang } from '@/i18n';
+import { Icon, MoodFace } from '@/ui/Icon';
 import { Breathe, Rise, Tap, usePop } from '@/ui/motion';
 
 const MODES = ['Period started', 'Period ended', 'No period'];
 const FLOWS: [string, number, boolean][] = [['Spotting', 1, true], ['Light', 1, false], ['Medium', 2, false], ['Heavy', 3, false]];
 const SYMPTOMS = ['Cramps', 'Headache', 'Bloating', 'Tired', 'Tender breasts', 'Cravings'];
 const SKIN = ['Glowing', 'Oily', 'Dry', 'Breakout', 'Sensitive'];
+const MOODS = ['Low', 'Meh', 'Okay', 'Good', 'Great'];
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
 
 const DONE: Record<PeriodMode, [string, string]> = {
@@ -34,11 +37,16 @@ export default function LogPeriod() {
   // Any past day can be logged; future dates fall back to today.
   const date = param && /^\d{4}-\d{2}-\d{2}$/.test(param) && param <= s.today ? param : s.today;
   const isToday = date === s.today;
+  const when = isToday ? 'today' : shortDay(date).split(', ')[1];
+  // German puts the verb last: "Heute eintragen".
+  const title = getLang() === 'de' ? ['', isToday ? 'Heute' : when, ' eintragen'] : ['Log ', when, ''];
   const existing = s.logs[date] ?? emptyLog();
   const [mode, setMode] = useState<PeriodMode>(() => defaultMode(cycleInfo(s.cycle, date), s.cycle, date));
   const [flow, setFlow] = useState(existing.flow ?? 2);
   const [sym, setSym] = useState<string[]>(existing.symptoms);
   const [skin, setSkin] = useState<string[]>(existing.skin);
+  const [mood, setMood] = useState(existing.mood ?? -1);
+  const [energy, setEnergy] = useState(existing.tracked.Energy);
   const [saved, setSaved] = useState(false);
   const top = Math.max(54, insets.top + 10);
   const bottom = Math.max(30, insets.bottom + 10);
@@ -46,6 +54,8 @@ export default function LogPeriod() {
 
   const save = () => {
     dispatch({ type: 'savePeriod', date, mode, flow, symptoms: sym, skin });
+    if (mood !== -1 && mood !== existing.mood) dispatch({ type: 'mood', date, mood });
+    if (energy !== existing.tracked.Energy) dispatch({ type: 'track', date, key: 'Energy' });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     setSaved(true);
   };
@@ -87,7 +97,7 @@ export default function LogPeriod() {
         <View style={{ width: 44 }} />
       </Rise>
       <Rise delay={50} style={{ paddingTop: 16, paddingHorizontal: 24 }}>
-        <Text accessibilityRole="header" style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 37.8, color: t.ink }}>Log <Text style={{ fontFamily: F.serifItalic }}>{isToday ? 'today' : `${shortDay(date).split(', ')[1]}`}</Text></Text>
+        <Text accessibilityRole="header" style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 37.8, color: t.ink }}>{title[0]}<Text style={{ fontFamily: F.serifItalic }}>{title[1]}</Text>{title[2]}</Text>
       </Rise>
       <Rise delay={100} style={[st.seg, { backgroundColor: t.card, borderColor: t.line }]}>
         {MODES.map((label, k) => {
@@ -121,6 +131,29 @@ export default function LogPeriod() {
           {SKIN.map((c) => <Chip key={c} label={c} on={skin.includes(c)} tint={t.tintPeriod} ink={t.onTintPeriod} onPress={() => toggle(skin, setSkin, c)} />)}
         </View>
       </Rise>
+      {s.spaces.mood && (
+        <Rise delay={300} style={st.section}>
+          <Text style={[LABEL, { color: t.muted }]}>Mood &amp; energy</Text>
+          <View style={{ flexDirection: 'row', gap: 8 }} accessibilityRole="radiogroup" accessibilityLabel="How do you feel?">
+            {MOODS.map((name, i) => {
+              const on = mood === i;
+              return (
+                <Tap key={name} accessibilityRole="radio" accessibilityLabel={name} aria-checked={on} accessibilityState={{ checked: on }} onPress={() => setMood(on ? -1 : i)}
+                  style={[st.face, on ? { backgroundColor: t.moodTints[i], borderColor: t.moodTints[i] } : { backgroundColor: t.card, borderColor: t.line }]}>
+                  <MoodFace k={i} color={t.ink} size={24} />
+                </Tap>
+              );
+            })}
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <Tap accessibilityRole="button" accessibilityState={{ selected: energy }} onPress={() => setEnergy(!energy)}
+              style={[st.energy, energy ? { backgroundColor: t.tintOv, borderColor: t.tintOv } : { backgroundColor: t.card, borderColor: t.line }]}>
+              <Icon name="energy" size={16} color={energy ? t.onTintOv : t.ink} />
+              <Text style={{ fontSize: 13, fontFamily: F[800], color: energy ? t.onTintOv : t.ink }}>High energy</Text>
+            </Tap>
+          </View>
+        </Rise>
+      )}
       </ScrollView>
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: bottom + 68, backgroundColor: t.bg }} />
       <Tap accessibilityRole="button" onPress={save} style={[st.cta, { bottom, backgroundColor: t.action }]}>
@@ -165,6 +198,8 @@ const st = StyleSheet.create({
   section: { paddingTop: 16, paddingHorizontal: 24, gap: 8 },
   flow: { flex: 1, borderRadius: 18, alignItems: 'center', justifyContent: 'center', gap: 6 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  face: { flex: 1, minHeight: 48, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  energy: { minHeight: 40, paddingLeft: 12, paddingRight: 14, borderRadius: 20, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   cta: { position: 'absolute', left: 20, right: 20, minHeight: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center' },
 });

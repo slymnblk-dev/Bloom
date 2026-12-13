@@ -1,8 +1,8 @@
-// Cycle area (board G2Cycle): phase hero, mood, next period + fertile days.
+// Cycle area (board G2Cycle): phase hero, next period + fertile days.
+// Logging (mood included) happens in one place: the + button.
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
-import Animated from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { Text } from '@/ui/Text';
 import { F, useTheme } from '@/theme/theme';
@@ -12,11 +12,10 @@ import { MONTHS, parts } from '@/lib/dates';
 import { PHASES, heroLine } from '@/lib/content';
 import { keyDates } from '@/lib/areas';
 import { stageRules } from '@/lib/lifeStage';
-import { Icon, IconName, MoodFace } from '@/ui/Icon';
-import { BarSeg, Float, Tap, usePop } from '@/ui/motion';
+import { Icon, IconName } from '@/ui/Icon';
+import { BarSeg, Float, Tap } from '@/ui/motion';
 import { LABEL, Tint, useTints } from './parts';
 
-const MOODS = ['Low', 'Meh', 'Okay', 'Good', 'Great'];
 const short = (d: string) => { const p = parts(d); return `${MONTHS[p.m].slice(0, 3)} ${p.d}`; };
 
 export function CycleArea() {
@@ -27,7 +26,6 @@ export function CycleArea() {
   const phase = info?.phase ?? 'follicular';
   const rules = stageRules(s.lifeStage);
   const hero = t.hero[phase];
-  const mood = s.logs[s.today]?.mood ?? -1;
   const kd = info && rules.predict ? keyDates(info, s.today) : null;
   const fertileRange = kd ? (parts(kd.fertile[0]).m === parts(kd.fertile[1]).m ? `${short(kd.fertile[0])}–${parts(kd.fertile[1]).d}` : `${short(kd.fertile[0])}–${short(kd.fertile[1])}`) : '';
 
@@ -66,10 +64,6 @@ export function CycleArea() {
             })}
           </View>
         )}
-        <Tap accessibilityRole="link" onPress={() => router.push('/log')} style={[st.logBtn, { backgroundColor: t.action }]}>
-          <Icon name="plus" size={16} color={t.plusOnAction} width={2.4} />
-          <Text style={{ fontSize: 13, fontFamily: F[800], color: t.onAction }}>Log today</Text>
-        </Tap>
       </View>
 
       {s.firstDay && (
@@ -89,17 +83,6 @@ export function CycleArea() {
               </View>
             </View>
           ))}
-        </View>
-      )}
-
-      {s.spaces.mood && (
-        <View style={[st.card, st.moodRow, { backgroundColor: t.card, borderColor: t.line }]}>
-          <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{mood === -1 ? 'Your mood' : 'Feeling ' + MOODS[mood].toLowerCase()}</Text>
-          <View style={{ flexDirection: 'row', gap: 2 }} accessibilityRole="radiogroup" accessibilityLabel="How do you feel?">
-            {MOODS.map((name, i) => (
-              <MoodBtn key={name} i={i} name={name} on={mood === i} dim={mood !== -1 && mood !== i} onPress={() => dispatch({ type: 'mood', date: s.today, mood: i })} />
-            ))}
-          </View>
         </View>
       )}
 
@@ -126,18 +109,6 @@ function DateTile({ tint, icon, label, value }: { tint: Tint; icon: IconName; la
   );
 }
 
-function MoodBtn({ i, name, on, dim, onPress }: { i: number; name: string; on: boolean; dim: boolean; onPress: () => void }) {
-  const t = useTheme();
-  const pop = usePop(on);
-  return (
-    <Tap accessibilityRole="radio" accessibilityLabel={name} accessibilityState={{ selected: on }} onPress={onPress} style={{ width: 42, height: 44 }}>
-      <Animated.View style={[st.moodBtn, { backgroundColor: on ? t.moodTints[i] : 'transparent', opacity: dim ? 0.45 : 1 }, pop]}>
-        <MoodFace k={i} color={t.ink} />
-      </Animated.View>
-    </Tap>
-  );
-}
-
 const st = StyleSheet.create({
   hero: { marginTop: 16, marginHorizontal: 16, borderRadius: 32, paddingTop: 22, paddingHorizontal: 22, paddingBottom: 20, overflow: 'hidden', gap: 14 },
   heroDeco: { position: 'absolute', right: -40, top: -40, width: 180, height: 180, borderRadius: 90 },
@@ -146,12 +117,9 @@ const st = StyleSheet.create({
   bar: { flexDirection: 'row', gap: 3, alignItems: 'center', height: 18 },
   seg: { flex: 1, height: 8, borderRadius: 4, transformOrigin: 'bottom' },
   segToday: { flex: 1, height: 18, borderRadius: 5, transformOrigin: 'bottom' },
-  logBtn: { alignSelf: 'flex-start', minHeight: 40, paddingLeft: 12, paddingRight: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', gap: 6 },
   card: { marginTop: 12, marginHorizontal: 16, borderWidth: 1, borderRadius: 28 },
   gotIt: { minHeight: 44, paddingHorizontal: 14, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   num: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  moodRow: { minHeight: 56, paddingLeft: 16, paddingRight: 6, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  moodBtn: { width: 42, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   tiles: { marginTop: 12, marginHorizontal: 16, flexDirection: 'row', gap: 10 },
   tile: { flex: 1, borderRadius: 26, paddingVertical: 14, paddingHorizontal: 16, gap: 6, overflow: 'hidden' },
   tileDeco: { position: 'absolute', right: -24, bottom: -24, width: 80, height: 80, borderRadius: 40 },

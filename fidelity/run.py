@@ -37,7 +37,7 @@ ALLOW = {'profile': [LIFE_ROW], 'profile-dark': [LIFE_ROW], 'profile-delete': [L
 # name, prototype board, app path, clicks done on both sides (by visible text)
 CASES = [
     # Today = the approved G design: one area at a time (5th item: taps done in the app only).
-    ('g-cycle', 'G2Cycle.dc.html', '/?demo=luteal', [], ['label:Good']),
+    ('g-cycle', 'G2Cycle.dc.html', '/?demo=luteal', []),
     ('g-skin', 'G2Skin.dc.html', '/?demo=luteal', [], ['Skin', 'label:Gentle cleanser']),
     ('g-move', 'G2Move.dc.html', '/?demo=luteal', [], ['Move']),
     ('g-eat', 'G2Eat.dc.html', '/?demo=luteal', [], ['Eat', 'label:Dark chocolate + almonds']),
@@ -168,9 +168,11 @@ def flows(page, base):
         page.goto(base + path); page.wait_for_function("document.fonts.status === 'loaded' && document.body.innerText.length > 10"); page.wait_for_timeout(300)
 
     def mood():
-        go('/?demo=luteal'); page.get_by_label('Good', exact=True).click(); see('Feeling good')
+        go('/log?demo=luteal'); see('Mood & energy'); page.get_by_label('Good', exact=True).click(); tap('High energy')
+        assert page.get_by_label('Good', exact=True).get_attribute('aria-checked') == 'true', 'Good should be picked'
+        page.get_by_text('Save', exact=True).click(); see('Saved for today.')
     def log_period():
-        go('/?demo=luteal'); page.get_by_text('Log today', exact=True).first.click(); see('Period started')
+        go('/?demo=luteal'); page.get_by_label('Log today', exact=True).click(); see('Period started'); tap('Period started')
         page.get_by_text('Save', exact=True).click(); see('Day 1 starts today.')
         page.get_by_text('Back to today', exact=True).click(); see('CYCLE DAY 1'); see('Day 1 of 5 · rest is productive')
     def no_period():
@@ -178,14 +180,14 @@ def flows(page, base):
     def close_log():
         go('/log?demo=luteal'); page.get_by_label('Close', exact=True).click(); see('Hello,')
     def tabs():
-        go('/?demo=luteal'); page.get_by_label('Calendar', exact=True).click(); see('How do you feel')
+        go('/?demo=luteal'); page.get_by_label('Calendar', exact=True).click(); see('Note')
         page.get_by_label('Next month', exact=True).click(); see('January')
         page.get_by_label('Previous month', exact=True).click(); page.get_by_label('Previous month', exact=True).click(); see('November')
         page.get_by_label('Today', exact=True).click(); see('Hello,')
     def calendar_days():
-        go('/calendar?demo=luteal'); page.get_by_label('December 12', exact=True).click(); see('on Dec 12')
+        go('/calendar?demo=luteal'); page.get_by_label('December 12', exact=True).click(); see('Sat, 12'); see('Coming up')
         assert not page.get_by_label('Note').is_editable(), 'future day should not take notes'
-        page.get_by_label('December 8', exact=True).click(); see('on Dec 8')
+        page.get_by_label('December 8', exact=True).click(); see('Tue, 8'); see('Luteal · day 22')
         page.get_by_label('Note').fill('Slept badly'); page.get_by_label('December 9', exact=True).click(); see('today')
         page.get_by_label('December 8', exact=True).click()
         assert page.get_by_label('Note').input_value() == 'Slept badly', 'note should stay on its day'
@@ -245,7 +247,8 @@ def flows(page, base):
         go('/skin-diary?demo=luteal'); page.get_by_label('Glowing', exact=True).click(); page.get_by_label('Forehead', exact=True).click(); see('Forehead, Chin')
         tap('Save'); see('logged'); tap('See your pattern'); see('You often break out')
     def steps():
-        go('/skin?demo=luteal'); page.get_by_label('Gentle cleanser', exact=True).click(); see('1 / 4 done')
+        go('/?demo=luteal'); tap('Skin'); page.get_by_label('Gentle cleanser', exact=True).click(); see('1 / 4 done')
+        page.get_by_text('Diary, pattern and shelf', exact=True).click(); see('Your pattern'); see('My shelf')
     def shelf():
         go('/shelf?demo=luteal'); tap('Add product'); page.get_by_label('Product name').fill('Vitamin C serum'); tap('Add to shelf'); see('Vitamin C serum')
         tap('Night'); assert page.locator('text="SPF 50 fluid" >> visible=true').count() == 0, 'SPF (AM) should hide at Night'
@@ -279,12 +282,13 @@ def flows(page, base):
     def insights_flow():
         go('/insights?demo=luteal&cycles=1'); see('1 of 2'); go('/insights?demo=luteal'); see('Avg cycle'); see('follicular phase')
     def past_log():
-        go('/calendar?demo=luteal'); page.get_by_label('December 1', exact=True).click(); tap('Log period'); see('Log 1 December'); tap('Period started')
+        go('/calendar?demo=luteal'); page.get_by_label('December 1', exact=True).click(); page.get_by_label('Log December 1', exact=True).click(); see('Log 1 December'); tap('Period started')
         page.get_by_text('Save', exact=True).click(); see('Period start saved.'); page.get_by_text('Back', exact=True).click()
-        page.get_by_label('December 3', exact=True).click(); see('Edit period')
+        page.get_by_label('December 3', exact=True).click(); see('Remove this period')
     def remove_period():
         go('/calendar?demo=luteal'); page.get_by_label('Previous month', exact=True).click(); page.get_by_label('November 17', exact=True).click()
-        see('Edit period'); tap('Remove this period'); see('Tap again to remove'); tap('Tap again to remove'); see('Log period')
+        see('Remove this period'); tap('Remove this period'); see('Tap again to remove'); tap('Tap again to remove')
+        page.wait_for_timeout(300); assert page.locator('text="Remove this period" >> visible=true').count() == 0, 'period should be gone'
     def stage_pregnant():
         go('/profile?demo=luteal'); tap('Life stage'); page.get_by_text('Pregnant', exact=True).first.click(); tap('Save'); see('Pregnant')
         page.get_by_label('Back to today', exact=True).first.click(); see('Predictions are paused')
@@ -296,7 +300,7 @@ def flows(page, base):
                      ('Habit tick updates Today', habit_today), ('Add task -> Today shows it', todo_add), ('Skin diary: rate, tap zones, save, see pattern', diary), ('Tonight’s steps tick off', steps), ('Shelf: add product, Night tab filters', shelf),
                      ('Pattern waits for enough logs', pattern_empty), ('Small phone (iPhone SE): onboarding works, nothing hidden behind Save', small_phone), ('Delete: short press does nothing, hold deletes, start fresh', delete_all), ('Edit name -> Today greets her', name_and_theme),
                      ('Change cycle length in Profile', cycle_length), ('Full onboarding -> Today with day 4, tip, chosen areas', onboarding), ('Goals need at least one pick', goals_required),
-                     ('Skip onboarding -> Today without predictions', skip), ('Data survives a reload', saved_after_reload), ('Damaged data: app still opens, data kept aside', damaged_data),('Mood pick updates label', mood), ('Log period -> Today shows day 1', log_period), ('Smart default: No period mid-cycle', no_period),
+                     ('Skip onboarding -> Today without predictions', skip), ('Data survives a reload', saved_after_reload), ('Damaged data: app still opens, data kept aside', damaged_data),('Mood + high energy saved from the log', mood), ('Log period -> Today shows day 1', log_period), ('Smart default: No period mid-cycle', no_period),
                      ('Close log returns to Today', close_log), ('Bottom bar + month arrows', tabs), ('Calendar day select, future locked, notes per day', calendar_days),
                      ('Bottom bar: Today, Calendar, Insights + log button', three_tabs)]:
         if not only or any(w.strip().lower() in name.lower() for w in only.split(',')):

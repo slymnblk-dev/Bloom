@@ -119,7 +119,9 @@ export function defaultMode(info: CycleInfo | null, data: CycleData, today: ISOD
   if (!info) return 0;
   const inPeriod = info.day <= info.periodLength + 2 && !data.periodEnds.some((e) => e >= info.lastStart && e <= today);
   if (inPeriod) return 1;
-  if (info.daysUntilPeriod <= 7) return 0;
+  // Only pre-pick "Period started" when it's really due (2 days or late):
+  // + is the one log button, so a mood-only log must never start a period.
+  if (info.daysUntilPeriod <= 2) return 0;
   return 2;
 }
 

@@ -141,7 +141,7 @@ export const DE: Record<string, string> = {
   Flow: 'Blutung', Energy: 'Energie', Symptoms: 'Symptome', 'Previous month': 'Vorheriger Monat', 'Next month': 'Nächster Monat',
   Fertile: 'Fruchtbar', 'How do you feel': 'Wie fühlst du dich', Note: 'Notiz', 'You can add notes once the day comes': 'Notizen kannst du hinzufügen, sobald der Tag da ist',
   'Anything on your mind?': 'Was beschäftigt dich?', 'Edit period': 'Periode bearbeiten', 'Log period': 'Periode eintragen',
-  'Tap again to remove': 'Zum Entfernen nochmal tippen', 'Remove this period': 'Diese Periode entfernen',
+  'Tap again to remove': 'Zum Entfernen nochmal tippen',
   'Period started': 'Periode da', 'Period ended': 'Periode vorbei', 'No period': 'Keine Periode', Spotting: 'Schmierblutung',
   Light: 'Leicht', Heavy: 'Stark', Cramps: 'Krämpfe', Headache: 'Kopfschmerzen', Bloating: 'Blähbauch', Tired: 'Müde',
   'Tender breasts': 'Empfindliche Brust', Cravings: 'Heißhunger', Sensitive: 'Empfindlich',
@@ -149,7 +149,7 @@ export const DE: Record<string, string> = {
   'Period ended.': 'Periode beendet.', 'Nice. Your cycle length and predictions just updated.': 'Schön. Deine Zykluslänge und Prognosen sind aktualisiert.',
   'Saved for today.': 'Für heute gespeichert.', 'Your log helps us learn your rhythm.': 'Dein Eintrag hilft uns, deinen Rhythmus zu lernen.',
   Saved: 'Gespeichert', 'Period start saved.': 'Periodenbeginn gespeichert.', 'Back to today': 'Zurück zu Heute', Back: 'Zurück', Close: 'Schließen',
-  Log: 'Eintrag für', today: 'heute', Body: 'Körper', 'Skin today': 'Haut heute', Save: 'Speichern',
+  Log: 'Eintragen', today: 'heute', Body: 'Körper', 'Skin today': 'Haut heute', Save: 'Speichern',
 
   // insights
   Profile: 'Profil', 'Small bloom of circles, still growing': 'Kleine Kreise, die noch wachsen', 'Your insights are': 'Deine Einblicke',
@@ -257,7 +257,7 @@ export const DE: Record<string, string> = {
   'Move · today': 'Bewegung · heute', 'Eat · today': 'Essen · heute', 'Habits · today': 'Gewohnheiten · heute', 'To-dos · today': 'To-dos · heute',
   'Diary, pattern and shelf': 'Tagebuch, Muster und Regal', 'Add a task': 'Aufgabe hinzufügen',
   'Next period': 'Nächste Periode', 'Me: profile and settings': 'Ich: Profil und Einstellungen', 'Show one area': 'Einen Bereich zeigen',
-  Move: 'Bewegung', Start: 'Starten', 'Feeling low': 'Eher schlecht', 'Feeling meh': 'Naja', 'Feeling okay': 'Okay', 'Feeling good': 'Gut drauf', 'Feeling great': 'Super drauf', 'On the Cycle area': 'Im Bereich Zyklus', 'Pick an area above': 'Wähle oben einen Bereich',
+  Move: 'Bewegung', Start: 'Starten', 'Mood & energy': 'Stimmung & Energie', 'In your daily log': 'In deinem Tageseintrag', 'Period expected': 'Periode erwartet', 'Coming up': 'Kommt noch', 'Remove this period': 'Diese Periode entfernen', 'Feeling low': 'Eher schlecht', 'Feeling meh': 'Naja', 'Feeling okay': 'Okay', 'Feeling good': 'Gut drauf', 'Feeling great': 'Super drauf', 'On the Cycle area': 'Im Bereich Zyklus', 'Pick an area above': 'Wähle oben einen Bereich',
   'Skin, Move, Eat and more, one at a time.': 'Haut, Bewegung, Essen und mehr, eins nach dem anderen.',
   'Many women crave sweets now. These help you feel steadier.': 'Viele Frauen haben jetzt Lust auf Süßes. Das hier hilft dir, ausgeglichener zu sein.',
   'You lose iron now. These help your body refill.': 'Du verlierst jetzt Eisen. Das hier hilft deinem Körper, es aufzufüllen.',
@@ -289,6 +289,9 @@ export const DE: Record<string, string> = {
 
 // Text built from numbers or names. {x} parts are translated on their own.
 export const DE_PATTERNS: [string, string][] = [
+  ['day {n}', 'Tag {n}'], ['period in about {n} days', 'Periode in etwa {n} Tagen'], ['period in {n} days', 'Periode in {n} Tagen'], ['period in 1 day', 'Periode in 1 Tag'],
+  ['period due today', 'Periode heute fällig'], ['period tomorrow', 'Periode morgen'], ['any day now', 'jeden Tag'], ['predictions paused', 'Prognosen pausiert'], ['1 day late', '1 Tag zu spät'],
+  ['Log {m} {d}', 'Eintragen am {d}. {m}'],
   ['{n} min · {x}', '{n} Min. · {x}'],
   ['Or try: {x}', 'Oder probier: {x}'], ['{a} of {b} done', '{a} von {b} erledigt'], ['{a} / {b} done', '{a} / {b} erledigt'], ['{a} / {b} tried', '{a} / {b} probiert'],
   ['Period in about {n} days · energy may dip', 'Periode in etwa {n} Tagen · Energie kann sinken'],
@@ -331,7 +334,7 @@ export const DE_PATTERNS: [string, string][] = [
   ['Step {n} of 5', 'Schritt {n} von 5'], ['Log {d}', 'Eintrag für {d}'],
   ['Always {n}', 'Immer {n}'], ['{n} picks', '{n} Tipps'],
   ['{d} {m} · cycle day {n}', '{d}. {m} · Zyklustag {n}'], ['{m} · cycle day {n}', '{m} · Zyklustag {n}'],
-  ['{a} · {b}', '{a} · {b}'], // generic: translate both halves (keep last)
+  ['{a} · {rest}', '{a} · {rest}'], // generic: translate each part (keep last)
 ];
 
 // Short dates like "Tue, 17 Nov" and "9 Dec" (listed per name so they can't match other text).
