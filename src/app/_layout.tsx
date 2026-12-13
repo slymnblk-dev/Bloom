@@ -9,6 +9,7 @@ import { Manrope_400Regular, Manrope_500Medium, Manrope_600SemiBold, Manrope_700
 import { InstrumentSerif_400Regular, InstrumentSerif_400Regular_Italic } from '@expo-google-fonts/instrument-serif';
 import { StoreProvider, useStore } from '@/state/store';
 import { ThemeProvider, dark, light } from '@/theme/theme';
+import { Splash } from '@/ui/Splash';
 
 function Themed() {
   const { s } = useStore();
@@ -30,6 +31,7 @@ function Themed() {
           <Stack.Screen key={n} name={n} options={{ animation: 'slide_from_right' }} />
         ))}
       </Stack>
+      <Splash />
     </ThemeProvider>
   );
 }

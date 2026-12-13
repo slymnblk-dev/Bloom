@@ -46,6 +46,7 @@ CASES = [
     ('calendar', 'Calendar.dc.html', '/calendar?demo=luteal', []),
     ('log', 'LogPeriod.dc.html', '/log?demo=luteal', []),
     ('log-saved', 'LogPeriod.dc.html', '/log?demo=luteal', ['Save']),
+    ('splash', 'SplashA.dc.html', '/?demo=luteal&splash=hold', []),
     ('g-dark', 'G2Dark.dc.html', '/?demo=luteal&theme=dark', [], ['Skin', 'label:Gentle cleanser']),
     ('calendar-dark', 'CalendarDark.dc.html', '/calendar?theme=dark', []),
     ('log-dark', 'LogPeriodDark.dc.html', '/log?theme=dark', []),
