@@ -10,6 +10,8 @@ import { DEMO_HABITS, Habit, HabitLog, Todo, demoHabitLog, demoTodos } from '@/l
 import { DEMO_SHELF, Product, SkinEntry, demoSkin } from '@/lib/skin';
 import { deserialize, serialize } from './persist';
 import { storage } from './storage';
+import { LoadProblem } from '@/ui/LoadProblem';
+import { clearOldExports, wipeFiles } from '@/lib/photos';
 
 export type Track = 'Flow' | 'Mood' | 'Energy' | 'Symptoms';
 
@@ -83,7 +85,7 @@ export function freshState(today: ISODate): AppState {
 const GOAL_SPACE: Record<string, SpaceKey | undefined> = { Skin: 'skin', Fitness: 'work', Food: 'food', Mood: 'mood' };
 
 type Action =
-  | { type: 'mood'; date: ISODate; mood: number }
+  | { type: 'mood'; date: ISODate; mood?: number }
   | { type: 'track'; date: ISODate; key: Track }
   | { type: 'note'; date: ISODate; note: string }
   | { type: 'savePeriod'; date: ISODate; mode: PeriodMode; flow?: number; symptoms: string[]; skin: string[] }
@@ -289,17 +291,23 @@ function linkState(): AppState | null {
   return { ...demoState({ demo: q.get('demo') ?? undefined, now: q.get('now') ?? undefined, theme, spaces: q.get('spaces') ?? undefined, tip: q.get('tip') === '1', cycles: q.get('cycles') ?? undefined }), lang };
 }
 
-/** Loads saved data; unreadable data is kept aside (never deleted) and the app starts fresh. */
-export async function loadSaved(today: ISODate): Promise<AppState> {
+/**
+ * Loads saved data; unreadable data is kept aside (never deleted) and the app starts fresh.
+ * If the storage itself can't be opened this throws: starting fresh then would save an
+ * empty app over her real data.
+ */
+export async function loadSaved(today: ISODate, tries = 3, wait = 400): Promise<AppState> {
   const fresh = freshState(today);
-  try {
-    const raw = await storage.load();
-    const s = deserialize(raw, today, fresh);
-    if (raw && !s) await storage.keepCorrupt(raw);
-    return s ?? fresh;
-  } catch {
-    return fresh;
+  let raw: string | null = null;
+  for (let k = 1; ; k++) {
+    try { raw = await storage.load(); break; } catch (e) {
+      if (k >= tries) throw e;
+      await new Promise((r) => setTimeout(r, wait));
+    }
   }
+  const s = deserialize(raw, today, fresh);
+  if (raw && !s) await storage.keepCorrupt(raw).catch(() => {});
+  return s ?? fresh;
 }
 
 const Ctx = createContext<{ s: AppState; dispatch: React.Dispatch<Action>; wipe: () => Promise<void> } | null>(null);
@@ -307,9 +315,13 @@ const Ctx = createContext<{ s: AppState; dispatch: React.Dispatch<Action>; wipe:
 export function StoreProvider({ children, init }: { children: React.ReactNode; init?: AppState }) {
   const fixed = useMemo(() => init ?? linkState(), []);
   const [boot, setBoot] = useState<AppState | null>(fixed);
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); loadSaved(localISO(new Date())).then(setBoot, () => setFailed(true)); };
   useEffect(() => {
-    if (!fixed) loadSaved(localISO(new Date())).then(setBoot);
+    clearOldExports();
+    if (!fixed) load();
   }, []);
+  if (failed) return <LoadProblem onRetry={load} />;
   if (!boot) return null;
   return <Live initial={boot} persist={!fixed}>{children}</Live>;
 }
@@ -323,10 +335,12 @@ function Live({ initial, persist, children }: { initial: AppState; persist: bool
   // A new day starts while the app stays open: move "today" forward.
   useEffect(() => {
     if (!persist) return;
-    const sub = RNAppState.addEventListener('change', (st) => { if (st === 'active') dispatch({ type: 'today', today: localISO(new Date()) }); });
-    return () => sub.remove();
+    const tick = () => dispatch({ type: 'today', today: localISO(new Date()) });
+    const sub = RNAppState.addEventListener('change', (st) => { if (st === 'active') tick(); });
+    const id = setInterval(tick, 30000); // midnight can also pass while she's looking at it
+    return () => { sub.remove(); clearInterval(id); };
   }, []);
-  const wipe = async () => { await storage.clear(); dispatch({ type: 'reset' }); };
+  const wipe = async () => { await storage.clear(); wipeFiles(); dispatch({ type: 'reset' }); };
   const v = useMemo(() => ({ s, dispatch, wipe }), [s]);
   return <Ctx.Provider value={v}>{children}</Ctx.Provider>;
 }

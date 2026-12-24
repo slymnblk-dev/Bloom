@@ -1,15 +1,19 @@
 // Spaces, Habits, Todos: match boards (+ Dark).
 import React, { useState } from 'react';
-import { Modal, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '@/ui/Text';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { F, Theme, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
-import { SpaceKey, TabKey } from '@/lib/nav';
+import { SpaceKey } from '@/lib/nav';
 import { cycleInfo } from '@/lib/cycle';
-import { ENERGY_TIP, FLAME, HABIT_PATH, Habit, goalOf, isDone, isGentle, streak, titleOf, todoTab } from '@/lib/habits';
+import { gentleOn } from '@/lib/lifeStage';
+import { initial } from '@/lib/name';
+import { tr } from '@/i18n';
+import { energyTip, tipKind } from '@/lib/tips';
+import { DayPick, Energy, FLAME, HABIT_PATH, Habit, Todo, dueFor, goalOf, isDefaultHabit, isDone, isGentle, isSample, streak, titleOf, todoDay, todoTab } from '@/lib/habits';
 import { WEEKDAYS, parts } from '@/lib/dates';
 import { Icon, IconName, PathIcon } from '@/ui/Icon';
 import { Rise, Tap, usePop } from '@/ui/motion';
@@ -18,9 +22,7 @@ import { DOWN, DangerBtn, Field, Label, Pair, Seg, Sheet, Stepper, UP } from '@/
 import { useUndo } from '@/ui/Undo';
 import { useDay } from '@/state/useDay';
 import { DayBanner } from '@/ui/DayBanner';
-import { Energy, Todo, todoDay, dueFor, DayPick } from '@/lib/habits';
 
-const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
 const tintOf = (t: Theme, k: string) => ({ today: t.tintPeriod, cal: t.tintPeriod, skin: t.tintPeriod, work: t.tintFoll, todo: t.tintFoll, food: t.tintOv, ins: t.tintOv, mood: t.tintLut, habit: t.tintLut } as Record<string, string>)[k] ?? t.tintLut;
 const ICON: Record<string, IconName> = { today: 'today', cal: 'cal', skin: 'skin', work: 'work', food: 'food', mood: 'mood', habit: 'habit', todo: 'todo', ins: 'ins', grid: 'grid', more: 'more' };
 
@@ -81,13 +83,15 @@ function TabHeader({ title, plus }: { title: string; plus?: () => void }) {
   const t = useTheme();
   const { s } = useStore();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const size = tr(title).length > 10 && width < 385 ? 34 : 44; // "Gewohnheiten" on small phones
   return (
-    <Rise delay={0} style={{ paddingTop: Math.max(54, insets.top + 10), paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-      <Text accessibilityRole="header" style={{ fontFamily: F.serifItalic, fontSize: 44, lineHeight: 44, color: t.ink }}>{title}</Text>
+    <Rise delay={0} style={{ paddingTop: Math.max(54, insets.top + 10), paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+      <Text accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.serifItalic, fontSize: size, lineHeight: 44, color: t.ink }}>{title}</Text>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {plus && <Tap accessibilityRole="button" accessibilityLabel="New habit" onPress={plus} style={[st.round, { backgroundColor: t.card, borderColor: t.line }]}><Icon name="plus" size={18} color={t.ink} width={2} /></Tap>}
         <Tap accessibilityRole="link" accessibilityLabel="Profile" onPress={() => router.push('/profile')} style={[st.round, { borderWidth: 0, backgroundColor: t.tintLut }]}>
-          <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onTintLut }}>{s.name ? s.name[0].toUpperCase() : '·'}</Text>
+          <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onTintLut }}>{initial(s.name)}</Text>
         </Tap>
       </View>
     </Rise>
@@ -97,7 +101,7 @@ function TabHeader({ title, plus }: { title: string; plus?: () => void }) {
 export function useHabitsToday(day?: string) {
   const { s } = useStore();
   const d = day ?? s.today;
-  const gentle = isGentle(s.gentle, s.cycle, d);
+  const gentle = isGentle(gentleOn(s), s.cycle, d);
   const done = s.habits.filter((h) => isDone(h, s.habitLog, d, gentle));
   return { gentle, done, total: s.habits.length };
 }
@@ -109,8 +113,8 @@ export function Habits() {
   const [editing, setEditing] = useState<string | null>(null);
   const { day, past } = useDay();
   const { gentle, done, total } = useHabitsToday(day);
-  const phase = cycleInfo(s.cycle, s.today)?.phase;
-  const tip = phase === 'luteal' || phase === 'period' ? `${phase === 'luteal' ? 'Luteal' : 'Period'} days: goals are lighter and your streaks stay safe.` : 'On low-energy days, goals get lighter and streaks stay safe.';
+  const phase = cycleInfo(s.cycle, day)?.phase;
+  const tip = gentle ? `${phase === 'luteal' ? 'Luteal' : 'Period'} days: goals are lighter and your streaks stay safe.` : 'On low-energy days, goals get lighter and streaks stay safe.';
   const pct = total ? Math.round((done.length / total) * 100) : 0;
   const tints = { lut: t.tintLut, foll: t.tintFoll, ov: t.tintOv, period: t.tintPeriod };
   return (
@@ -151,7 +155,9 @@ function HabitSheet({ id, day, onClose }: { id: string; day: string; onClose: ()
   const undo = useUndo();
   const i = s.habits.findIndex((x) => x.id === id);
   const h = s.habits[i];
-  const [name, setName] = useState(h?.title ?? '');
+  // Bloom's own habits are stored in English; show (and compare) the name she sees.
+  const shown = h ? (isDefaultHabit(h) ? tr(h.title) : h.title) : '';
+  const [name, setName] = useState(shown);
   const { gentle } = useHabitsToday(day);
   const [goal, setGoal] = useState(h?.goal ?? 1);
   if (!h) return null;
@@ -159,7 +165,7 @@ function HabitSheet({ id, day, onClose }: { id: string; day: string; onClose: ()
   const unit = h.icon === 'water' ? 'glass' : 'time';
   const plural = (n: number) => `${n} ${n === 1 ? unit : unit === 'glass' ? 'glasses' : 'times'}`;
   const save = () => {
-    const title = name.trim() || h.title;
+    const title = !name.trim() || name.trim() === shown ? h.title : name.trim();
     dispatch({ type: 'updateHabit', id, patch: { title, gentleTitle: title === h.title ? h.gentleTitle : undefined, goal: goal > 1 ? goal : undefined } });
     // A shorter goal shouldn't leave today's count above it.
     if (today > Math.max(1, goal)) dispatch({ type: 'habit', id, value: Math.max(1, goal), date: day });
@@ -167,7 +173,7 @@ function HabitSheet({ id, day, onClose }: { id: string; day: string; onClose: ()
   };
   const del = () => {
     dispatch({ type: 'remove', list: 'habits', ids: [id] });
-    undo.show(`“${h.title}” deleted`, () => dispatch({ type: 'restore', list: 'habits', items: [[i, h]] }));
+    undo.show(`“${shown}” deleted`, () => dispatch({ type: 'restore', list: 'habits', items: [[i, h]] }));
     onClose();
   };
   return (
@@ -188,7 +194,7 @@ function HabitRow({ h, day, gentle, tint, onEdit }: { h: Habit; day: string; gen
   const v = s.habitLog[day]?.[h.id] ?? 0;
   const goal = goalOf(h, gentle);
   const on = v >= goal;
-  const n = streak(h, s.habitLog, s.today, s.gentle, s.cycle);
+  const n = streak(h, s.habitLog, s.today, gentleOn(s), s.cycle);
   const meta = h.goal ? `${on ? 'Done' : h.icon === 'water' ? 'Glasses' : 'Times'} · ${n}-day streak` : n ? `${n}-day streak` : 'New · start today';
   const pop = usePop(on, 1);
   const shrink = usePop(!on, 0.9);
@@ -197,7 +203,7 @@ function HabitRow({ h, day, gentle, tint, onEdit }: { h: Habit; day: string; gen
       <Tap accessibilityRole="button" accessibilityLabel={`Edit ${titleOf(h, gentle)}`} onPress={onEdit} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flexGrow: 1, flexShrink: 1, alignSelf: 'stretch' }}>
       <View style={[st.c40, { backgroundColor: tint }]}><PathIcon d={HABIT_PATH[h.icon]} size={20} color={t.ink} /></View>
       <View style={{ gap: 2, flexGrow: 1, flexShrink: 1 }}>
-        <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink, opacity: on ? 0.55 : 1, textDecorationLine: on ? 'line-through' : 'none' }}>{titleOf(h, gentle)}</Text>
+        <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink, opacity: on ? 0.55 : 1, textDecorationLine: on ? 'line-through' : 'none' }} raw={!isDefaultHabit(h)}>{titleOf(h, gentle)}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
           <PathIcon d={FLAME} size={13} color="#E07A4F" width={2} />
           <Text style={{ fontSize: 12, fontFamily: F[700], color: t.muted }}>{meta}</Text>
@@ -206,7 +212,7 @@ function HabitRow({ h, day, gentle, tint, onEdit }: { h: Habit; day: string; gen
       </Tap>
       {h.goal && on && <Text style={{ fontSize: 13, fontFamily: F[800], color: t.muted, paddingHorizontal: 6 }}>{v} / {goal}</Text>}
       {h.goal && !on && (
-        <Tap accessibilityRole="button" accessibilityLabel="Add a glass" onPress={() => dispatch({ type: 'habit', id: h.id, value: Math.min(goal, v + 1), date: day })} style={[st.count, { borderColor: t.line, backgroundColor: t.bg }]}>
+        <Tap accessibilityRole="button" accessibilityLabel={h.icon === 'water' ? 'Add a glass' : 'Add one'} onPress={() => dispatch({ type: 'habit', id: h.id, value: Math.min(goal, v + 1), date: day })} style={[st.count, { borderColor: t.line, backgroundColor: t.bg }]}>
           <Icon name="plus" size={14} color={t.ink} width={2.2} />
           <Text style={{ fontSize: 13, fontFamily: F[800], color: t.ink }}>{v} / {goal}</Text>
         </Tap>
@@ -228,7 +234,6 @@ export function Todos() {
   const [draft, setDraft] = useState('');
   const [editing, setEditing] = useState<string | null>(null);
   const undo = useUndo();
-  const phase = cycleInfo(s.cycle, s.today)?.phase ?? 'follicular';
   const list = todoTab(s.todos, tab, s.today);
   const add = () => { const v = draft.trim(); if (!v) return; dispatch({ type: 'addTodo', todo: { id: 't' + Date.now(), t: v, e: 'Low', done: false } }); setDraft(''); setTab(0); };
   const E: Record<string, [string, string]> = { High: [t.tintFoll, t.onTintFoll], Medium: [t.tintOv, t.onTintOv], Low: [t.tintLut, t.onTintLut] };
@@ -243,7 +248,7 @@ export function Todos() {
         </Rise>
         <Rise delay={100} style={[st.tip, { backgroundColor: t.tintFoll }]}>
           <View style={[st.c36, { backgroundColor: t.card }]}><Icon name="energy" size={18} color={t.onTintFoll} /></View>
-          <Text style={{ flex: 1, fontSize: 13, fontFamily: F[700], lineHeight: 18.2, color: t.onTintFoll }}>{ENERGY_TIP[phase]}</Text>
+          <Text style={{ flex: 1, fontSize: 13, fontFamily: F[700], lineHeight: 18.2, color: t.onTintFoll }}>{energyTip(tipKind(s, s.today))}</Text>
         </Rise>
         <Rise delay={150} style={[st.tabs, { backgroundColor: t.card, borderColor: t.line }]}>
           {(['Today', 'Upcoming', 'Done'] as const).map((l, k) => (
@@ -263,7 +268,7 @@ export function Todos() {
                   </View>
                 </Tap>
                 <Tap accessibilityRole="button" accessibilityLabel={`Edit ${x.t}`} onPress={() => setEditing(x.id)} style={{ flexGrow: 1, flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 12, alignSelf: 'stretch' }}>
-                  <Text style={{ flexGrow: 1, flexShrink: 1, fontSize: 15, fontFamily: F[700], color: t.ink, opacity: x.done ? 0.5 : 1, textDecorationLine: x.done ? 'line-through' : 'none' }}>{x.t}</Text>
+                  <Text style={{ flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, fontSize: 15, fontFamily: F[700], color: t.ink, opacity: x.done ? 0.5 : 1, textDecorationLine: x.done ? 'line-through' : 'none' }} raw={!isSample(x.id)}>{x.t}</Text>
                   <Text style={[st.tag, { backgroundColor: bg, color: ink }]}>{x.due && x.due > s.today ? WEEKDAYS[parts(x.due).wd].slice(0, 3) : `${x.e} energy`}</Text>
                 </Tap>
               </View>

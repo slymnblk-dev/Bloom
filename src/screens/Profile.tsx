@@ -1,7 +1,7 @@
 // Profile (+ delete sheet), Reminders, Export: match boards Profile, ProfileDelete,
 // Reminders, Export (+ Dark).
 import React, { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, Linking, Modal, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from '@/ui/Text';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { router } from 'expo-router';
@@ -9,7 +9,7 @@ import Animated, { Easing, FadeIn, SlideInDown, useAnimatedStyle, useSharedValue
 import { F, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 import { MONTHS, parts } from '@/lib/dates';
-import { COPY, onCount } from '@/lib/reminders';
+import { COPY, okTime, onCount } from '@/lib/reminders';
 import { buildCsv } from '@/lib/exportCsv';
 import { askPermission, permissionGranted } from '@/lib/notify';
 import { EXTRA, Icon, PathIcon } from '@/ui/Icon';
@@ -17,12 +17,12 @@ import { AvatarFace } from '@/ui/Avatar';
 import { LIFE } from './Onboarding';
 import { getLang } from '@/i18n';
 import { Label, Seg, Sheet, Stepper as SheetStepper } from '@/ui/Sheet';
-import { okTime } from '@/lib/reminders';
+import { Breathe, Float, Rise, Tap } from '@/ui/motion';
+import { Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
+import { averageCycleLength } from '@/lib/cycle';
 
 const LANG_LABEL = { auto: 'Auto', en: 'English', de: 'Deutsch' } as const;
 const LANG_SUB = { auto: 'Same as your phone', en: 'English', de: 'Deutsch' } as const;
-import { Breathe, Float, Rise, Tap } from '@/ui/motion';
-import { BackBtn, Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
 
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
 
@@ -91,6 +91,9 @@ export function Profile() {
   const since = first ? `Tracking since ${MONTHS[parts(first).m].slice(0, 3)} ${parts(first).y}` : 'Just getting started';
   const spacesOn = 1 + (Object.keys(s.spaces) as (keyof typeof s.spaces)[]).filter((k) => k !== 'ins' && s.spaces[k]).length;
   const { cycleLength, periodLength } = s.cycle.settings;
+  // With real cycles logged, predictions use her own average: show that number,
+  // and explain it instead of offering a setting that would change nothing.
+  const learned = averageCycleLength(s.cycle.periodStarts, 0);
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
@@ -106,7 +109,7 @@ export function Profile() {
         <Rise delay={100}>
           <Group title="Cycle">
             <Row label="Cycle length" onPress={() => setEdit(edit === 'cycle' ? null : 'cycle')}
-              value={`${cycleLength} days`} right={edit === 'cycle' ? <Stepper value={cycleLength} unit="days" min={15} max={60} onChange={(v) => dispatch({ type: 'settings', cycleLength: v })} /> : undefined} />
+              value={`${learned || cycleLength} days`} right={edit === 'cycle' ? (learned ? <Text style={{ flexShrink: 1, textAlign: 'right', fontSize: 13, fontFamily: F[700], color: t.muted }}>{`${learned} days · learned from your logs`}</Text> : <Stepper value={cycleLength} unit="days" min={15} max={60} onChange={(v) => dispatch({ type: 'settings', cycleLength: v })} />) : undefined} />
             <Row label="Period length" onPress={() => setEdit(edit === 'period' ? null : 'period')}
               value={`${periodLength} days`} right={edit === 'period' ? <Stepper value={periodLength} unit="days" min={1} max={10} onChange={(v) => dispatch({ type: 'settings', periodLength: v })} /> : undefined} />
             <Row label="Irregular cycle" value={s.irregular ? 'On' : 'Off'} onPress={() => dispatch({ type: 'patch', patch: { irregular: !s.irregular } })} />
@@ -217,7 +220,8 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
     if (!done) fill.value = withTiming(0, { duration: 350 });
   };
   return (
-    <>
+    // A Modal, so Android's back button closes the sheet instead of leaving Profile.
+    <Modal transparent visible animationType="none" onRequestClose={() => (done ? router.replace('/welcome') : onClose())} statusBarTranslucent>
       <Animated.View entering={FadeIn.duration(350)} style={[StyleSheet.absoluteFill, { backgroundColor: t.scrim }]}>
         {!done && <Tap accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} />}
       </Animated.View>
@@ -229,7 +233,7 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
               <PathIcon d={EXTRA.trash + 'M10 11v6M14 11v6'} size={26} color={t.onTintPeriod} />
             </View>
             <Text style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 37.8, color: t.ink, textAlign: 'center' }}>Delete <Text style={{ fontFamily: F.serifItalic }}>everything?</Text></Text>
-            <Text style={{ fontSize: 14, fontFamily: F[600], color: t.muted, lineHeight: 20.3, textAlign: 'center' }}>All cycles, logs and notes will be erased from this phone and your backup. This can’t be undone.</Text>
+            <Text style={{ fontSize: 14, fontFamily: F[600], color: t.muted, lineHeight: 20.3, textAlign: 'center' }}>All cycles, logs, photos and notes will be erased from this phone. This can’t be undone.</Text>
             <Tap accessibilityRole="link" onPress={() => { onClose(); router.push('/export'); }} style={{ paddingVertical: 6 }}>
               <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink, textDecorationLine: 'underline' }}>Export my data first</Text>
             </Tap>
@@ -252,12 +256,12 @@ function DeleteSheet({ onClose }: { onClose: () => void }) {
               </Svg>
             </Breathe>
             <Text style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 37.8, color: t.ink }}>All <Text style={{ fontFamily: F.serifItalic }}>cleared.</Text></Text>
-            <Text style={{ fontSize: 14, fontFamily: F[600], color: t.muted, lineHeight: 20.3, textAlign: 'center' }}>Your data is gone from this phone and the backup. Thank you for trusting us.</Text>
+            <Text style={{ fontSize: 14, fontFamily: F[600], color: t.muted, lineHeight: 20.3, textAlign: 'center' }}>Your data is gone from this phone. Thank you for trusting us.</Text>
             <View style={{ alignSelf: 'stretch' }}><Cta label="Start fresh" arrow={false} onPress={() => router.replace('/welcome')} /></View>
           </>
         )}
       </Animated.View>
-    </>
+    </Modal>
   );
 }
 
@@ -279,10 +283,16 @@ export function RemindersScreen() {
     ['workout', 'Workout of the day', 'Every day', t.tintFoll, 'M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12'],
   ];
   const [blocked, setBlocked] = useState(false);
-  useEffect(() => { permissionGranted().then((g) => setBlocked(!g)).catch(() => {}); }, []);
+  useEffect(() => {
+    const check = () => { permissionGranted().then((g) => setBlocked(!g)).catch(() => {}); };
+    check();
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') check(); }); // back from the phone settings
+    return () => sub.remove();
+  }, []);
   const toggle = async (k: keyof typeof r) => {
     const on = !r[k];
     if (on && !(await askPermission())) { setBlocked(true); return; } // she said no in the phone settings
+    if (on) setBlocked(false);
     dispatch({ type: 'patch', patch: { reminders: { ...r, [k]: on } } });
   };
   return (
@@ -295,7 +305,7 @@ export function RemindersScreen() {
         <Tap accessibilityRole="button" onPress={() => Linking.openSettings().catch(() => {})}
           style={{ marginTop: 14, marginHorizontal: 16, padding: 14, borderRadius: 16, backgroundColor: t.card, borderWidth: 1, borderColor: t.panelLine, gap: 2 }}>
           <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>Notifications are off for Bloom</Text>
-          <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>Reminders can't arrive. Tap to open phone settings.</Text>
+          <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>Reminders can’t arrive. Tap to open phone settings.</Text>
         </Tap>
       )}
       <Rise delay={100} style={[st.preview, { backgroundColor: t.action }]}>
@@ -398,7 +408,7 @@ const st = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   hero: { marginTop: 16, marginHorizontal: 16, borderRadius: 28, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 },
   ava: { width: 64, height: 64, borderRadius: 32, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end' },
-  row: { minHeight: 50, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  row: { minHeight: 50, gap: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   mini: { width: 32, height: 32, borderRadius: 16, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   seg: { flex: 1, minHeight: 44, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, borderTopLeftRadius: 36, borderTopRightRadius: 36, paddingTop: 12, paddingHorizontal: 24, paddingBottom: 34, alignItems: 'center', gap: 14 },

@@ -1,25 +1,23 @@
 // Skin pillar: matches boards Skin, SkinDiary, SkinPattern, Shelf, AvatarEdit (+ Dark).
 import React, { useState } from 'react';
-import { Image, Platform, ScrollView, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '@/ui/Text';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Text } from '@/ui/Text';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { F, useTheme } from '@/theme/theme';
 import { AvatarLook, useStore } from '@/state/store';
 import { cycleInfo, phaseForDay } from '@/lib/cycle';
 import { MONTHS, WEEKDAYS, parts } from '@/lib/dates';
-import { PHASES, PHASE_SHORT, SKIN_HUB } from '@/lib/content';
 import { NOTES, Product, RATES, SkinEntry, TIP_LABEL, TipKey, ZONES, shelfFilter, skinPattern, whenLabel } from '@/lib/skin';
-import { Icon, IconName, PathIcon } from '@/ui/Icon';
+import { Icon, PathIcon } from '@/ui/Icon';
 import { AvatarFace } from '@/ui/Avatar';
 import { BarSeg, Rise, Tap, usePop } from '@/ui/motion';
 import { Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
-import { DangerBtn } from '@/ui/Sheet';
+import { DangerBtn, Field, Seg, Sheet } from '@/ui/Sheet';
+import { isSample } from '@/lib/habits';
 import { useDay } from '@/state/useDay';
 import { DayBanner, backToCalendar } from '@/ui/DayBanner';
-import { getLang } from '@/i18n';
 import { useUndo } from '@/ui/Undo';
+import { dropPhoto, keepPhoto, photoUri } from '@/lib/photos';
 import { AvatarPicker } from './Onboarding';
 
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
@@ -57,7 +55,6 @@ function Title({ a, b, sub, size = 36 }: { a: string; b: string; sub: string; si
   );
 }
 
-// ---- Skin hub (tab) --------------------------------------------------------------
 // ---- Skin diary ----------------------------------------------------------------------
 export function SkinDiary() {
   const t = useTheme();
@@ -66,33 +63,37 @@ export function SkinDiary() {
   const prev = s.skin[day];
   const [e, setE] = useState<SkinEntry>(prev ?? { zones: [], notes: [] });
   const [saved, setSaved] = useState(false);
+  const undo = useUndo();
   const info = cycleInfo(s.cycle, day);
   const tog = (k: 'zones' | 'notes', v: string) => setE({ ...e, [k]: e[k].includes(v) ? e[k].filter((x) => x !== v) : [...e[k], v] });
   const picked = ZONES.filter(([k]) => e.zones.includes(k)).map(([, l]) => l);
   const pickPhoto = async () => {
-    if (e.photo) return setE({ ...e, photo: undefined });
+    if (e.photo) {
+      const old = e.photo;
+      setE({ ...e, photo: undefined });
+      undo.show('Photo removed', () => setE((x) => ({ ...x, photo: old })));
+      return;
+    }
     try {
       const IP = require('expo-image-picker');
       const r = await IP.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
       if (r.canceled || !r.assets?.[0]) return;
-      let uri: string = r.assets[0].uri;
-      if (Platform.OS !== 'web') {
-        // Keep it in the app's private folder (not the camera roll, never uploaded).
-        const { File, Directory, Paths } = require('expo-file-system');
-        const dir = new Directory(Paths.document, 'skin');
-        if (!dir.exists) dir.create();
-        const dest = new File(dir, `${day}.jpg`);
-        if (dest.exists) dest.delete();
-        new File(uri).copy(dest);
-        uri = dest.uri;
-      }
-      setE({ ...e, photo: uri });
+      const photo = await keepPhoto(r.assets[0].uri, day);
+      setE((x) => ({ ...x, photo }));
     } catch {}
   };
-  const save = () => { dispatch({ type: 'skinSave', date: day, entry: e }); setSaved(true); };
+  // An empty entry would count as a logged day and blur her pattern.
+  const empty = e.rate == null && !e.zones.length && !e.notes.length && !e.photo;
+  const save = () => {
+    if (prev?.photo && prev.photo !== e.photo) dropPhoto(prev.photo); // replaced or removed: the file goes too
+    dispatch({ type: 'skinSave', date: day, entry: e });
+    setSaved(true);
+  };
   const logged = Object.keys(s.skin).length;
   if (saved) {
-    const ready = logged >= 14;
+    const pat = skinPattern(s.cycle, s.skin);
+    const ready = pat.ready;
+    const next = ready ? 'Your skin pattern is ready to explore.' : moreLogs(pat.logs, !!s.cycle.periodStarts.length);
     return (
       <Page>
         <Header title="Skin diary" />
@@ -101,7 +102,7 @@ export function SkinDiary() {
             <View style={[st.okDot, { backgroundColor: t.action }]}><Icon name="check" size={26} color={t.plusOnAction} width={3} /></View>
           </Rise>
           <Rise delay={50}><Text style={{ fontFamily: F.serif, fontSize: 38, lineHeight: 39.9, color: t.ink, textAlign: 'center' }}>{logged} day{logged === 1 ? '' : 's'} <Text style={{ fontFamily: F.serifItalic }}>logged</Text></Text></Rise>
-          <Rise delay={100}><Text style={{ fontSize: 15, fontFamily: F[600], color: t.muted, lineHeight: 21.75, textAlign: 'center' }}>{ready ? 'Your skin pattern is ready to explore.' : `Log ${14 - logged} more day${14 - logged === 1 ? '' : 's'} to see your pattern.`}</Text></Rise>
+          <Rise delay={100}><Text style={{ fontSize: 15, fontFamily: F[600], color: t.muted, lineHeight: 21.75, textAlign: 'center' }}>{next}</Text></Rise>
         </View>
         <Bottom>
           <Cta label="See your pattern" arrow={false} onPress={() => router.replace('/skin-pattern')} />
@@ -129,7 +130,7 @@ export function SkinDiary() {
           <Text style={[LABEL, { color: t.muted }]}>Where</Text>
           <Text style={{ fontSize: 16, fontFamily: F[800], lineHeight: 20.8, color: t.ink }}>{picked.length ? picked.join(', ') : 'No spots'}</Text>
           <Text style={{ fontSize: 12, fontFamily: F[600], color: t.muted, lineHeight: 16.8 }}>Tap where you see spots.</Text>
-          <Tap accessibilityRole="link" onPress={() => router.push('/avatar-edit')}>
+          <Tap accessibilityRole="link" hitSlop={14} onPress={() => router.push('/avatar-edit')}>
             <Text style={{ fontSize: 12, fontFamily: F[800], color: t.ink, textDecorationLine: 'underline' }}>Change face</Text>
           </Tap>
         </View>
@@ -150,7 +151,7 @@ export function SkinDiary() {
       <Rise delay={250}>
         <Tap accessibilityRole="button" onPress={pickPhoto} style={[st.photo, e.photo ? { backgroundColor: t.card, borderWidth: 1, borderColor: t.line } : { borderWidth: 1.5, borderStyle: 'dashed', borderColor: t.check }]}>
           <View style={[st.thumb, { backgroundColor: e.photo ? t.hero.period.deco : t.tintPeriod }]}>
-            {e.photo ? <Image source={{ uri: e.photo }} style={{ width: 44, height: 44, borderRadius: 14 }} accessibilityLabel="Your skin photo" /> : <PathIcon d={P.camera} size={20} color={t.onTintPeriod} />}
+            {e.photo ? <Image source={{ uri: photoUri(e.photo) }} style={{ width: 44, height: 44, borderRadius: 14 }} accessibilityLabel="Your skin photo" /> : <PathIcon d={P.camera} size={20} color={t.onTintPeriod} />}
           </View>
           <View style={{ gap: 2 }}>
             <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{e.photo ? 'Photo added' : 'Add a photo'}</Text>
@@ -161,9 +162,16 @@ export function SkinDiary() {
           </View>
         </Tap>
       </Rise>
-      <Bottom><Cta label="Save" arrow={false} onPress={save} /></Bottom>
+      <Bottom><Cta label="Save" arrow={false} disabled={empty && !prev} onPress={save} /></Bottom>
     </Page>
   );
+}
+
+/** What's still missing before her pattern can show. */
+function moreLogs(logs: number, hasPeriod: boolean) {
+  if (!hasPeriod) return 'Log your period first, so we can match your skin to your cycle.';
+  const n = Math.max(1, 14 - logs);
+  return `Log ${n} more day${n === 1 ? '' : 's'} to see your pattern.`;
 }
 
 function Rate({ label, color, on, onPress }: { label: string; color: string; on: boolean; onPress: () => void }) {
@@ -203,10 +211,10 @@ export function SkinPattern() {
       <Rise delay={100} style={[st.patCard, { backgroundColor: t.tintPeriod }]}>
         {p.ready && zone && p.daysBefore != null ? (
           <Text style={{ fontSize: 17, fontFamily: F[800], lineHeight: 22.95, color: t.dark ? t.onTintPeriod : '#4A1028' }}>
-            You often break out on your <Text style={{ fontFamily: F.serifItalic, fontSize: 22, lineHeight: 29.7 }}>{zone}</Text> about {p.daysBefore} day{p.daysBefore === 1 ? '' : 's'} before your period.
+            You often break out on your <Text style={{ fontFamily: F.serifItalic, fontSize: 22, lineHeight: 29.7 }}>{zone}</Text> {p.daysBefore <= 10 ? `about ${p.daysBefore} day${p.daysBefore === 1 ? '' : 's'} before your period.` : `around days ${p.peak![0]}–${p.peak![1]} of your cycle.`}
           </Text>
         ) : (
-          <Text style={{ fontSize: 17, fontFamily: F[800], lineHeight: 22.95, color: t.dark ? t.onTintPeriod : '#4A1028' }}>Log {Math.max(0, 14 - p.logs)} more days to see when your skin changes.</Text>
+          <Text style={{ fontSize: 17, fontFamily: F[800], lineHeight: 22.95, color: t.dark ? t.onTintPeriod : '#4A1028' }}>{p.ready ? 'No breakouts in your diary so far. Keep logging and we’ll spot any changes.' : moreLogs(p.logs, !!s.cycle.periodStarts.length)}</Text>
         )}
         <Text style={{ fontSize: 11, fontFamily: F[800], letterSpacing: 0.88, textTransform: 'uppercase', color: t.onTintPeriod }}>Breakouts by cycle day</Text>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3, minHeight: 72, marginTop: -4 }} accessibilityLabel={p.peak ? `Breakouts by cycle day, highest on days ${p.peak[0]} to ${p.peak[1]}` : 'Not enough logs yet'}>
@@ -220,7 +228,7 @@ export function SkinPattern() {
         </View>
       </Rise>
       <Rise delay={150} style={{ marginTop: 12, marginHorizontal: 16, gap: 8 }}>
-        {p.oilyFrom != null && <Insight d={P.drop} bg={t.tintOv} ink={t.onTintOv} a={`Oily skin starts around day ${p.oilyFrom}`} b={p.oilyCycles >= 2 ? 'Seen in both cycles' : 'Seen in 1 cycle so far'} />}
+        {p.oilyFrom != null && <Insight d={P.drop} bg={t.tintOv} ink={t.onTintOv} a={`Oily skin starts around day ${p.oilyFrom}`} b={p.oilyCycles > 2 ? `Seen in ${p.oilyCycles} cycles` : p.oilyCycles === 2 ? 'Seen in both cycles' : 'Seen in 1 cycle so far'} />}
         {p.best && <Insight d={P.sun} bg={t.tintFoll} ink={t.onTintFoll} a={`Your best skin days: ${p.best[0]}–${p.best[1]}`} b={phaseWord[p.bestPhase ?? 'ovulation']} />}
       </Rise>
       <Rise delay={200}>
@@ -296,7 +304,7 @@ export function Shelf() {
               <Tap key={p.id} accessibilityRole="button" accessibilityLabel={`Edit ${p.name}`} onPress={() => setEditing(p)} style={[st.prod, { backgroundColor: t.card, borderColor: t.line }]}>
                 <View style={[st.jar, { backgroundColor: p.jar ?? JAR[p.tip] }]}><View style={[st.cap, { backgroundColor: '#2B1B26' }]} /></View>
                 <View style={{ gap: 3, flexGrow: 1, flexShrink: 1 }}>
-                  <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{p.name}</Text>
+                  <Text raw={!isSample(p.id)} style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{p.name}</Text>
                   <Text style={{ fontSize: 12, fontFamily: F[700], color: t.muted }}>{whenLabel(p)}</Text>
                 </View>
                 <Text style={[st.tag, { backgroundColor: bg, color: ink }]}>{TIP_LABEL[p.tip]}</Text>
@@ -322,27 +330,14 @@ function AddSheet({ scan, onClose, onAdd, edit, onRemove }: { scan: boolean; onC
   const t = useTheme();
   const [name, setName] = useState(edit?.name ?? '');
   const [when, setWhen] = useState<Product['when']>(edit?.when ?? 'both');
-  const { bottom } = useTop();
   return (
-    <>
-      <Animated.View entering={FadeIn.duration(300)} style={[StyleSheet.absoluteFill, { backgroundColor: t.scrim }]}><Tap accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} /></Animated.View>
-      <Animated.View entering={SlideInDown.duration(450)} style={[st.sheet, { backgroundColor: t.bg, paddingBottom: bottom }]}>
-        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
-        <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 33.6, color: t.ink }}>{edit ? (getLang() === 'de' ? 'Produkt ' : 'Edit ') : 'Add a '}<Text style={{ fontFamily: F.serifItalic }}>{edit && getLang() === 'de' ? 'bearbeiten' : 'product'}</Text></Text>
-        {scan && <Text style={{ fontSize: 13, fontFamily: F[700], color: t.onTintLut, backgroundColor: t.panel, padding: 12, borderRadius: 16, overflow: 'hidden' }}>Barcode scanning is coming soon. Type the name for now.</Text>}
-        <TextInput value={name} onChangeText={setName} placeholder="e.g. Vitamin C serum" placeholderTextColor={t.muted} autoFocus={!edit} accessibilityLabel="Product name" maxLength={40}
-          style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
-        <View style={[st.tabs, { marginTop: 0, marginHorizontal: 0, backgroundColor: t.card, borderColor: t.line }]}>
-          {([['am', 'Morning'], ['pm', 'Night'], ['both', 'Both']] as const).map(([k, l]) => (
-            <Tap key={k} accessibilityRole="radio" accessibilityState={{ checked: when === k }} onPress={() => setWhen(k)} style={[st.tab, when === k && { backgroundColor: t.action }]}>
-              <Text style={{ fontSize: 14, fontFamily: F[800], color: when === k ? t.onAction : t.ink }}>{l}</Text>
-            </Tap>
-          ))}
-        </View>
-        <Cta label={edit ? 'Save' : 'Add to shelf'} arrow={false} disabled={!name.trim()} onPress={() => onAdd(edit ? { ...edit, name: name.trim(), when } : { id: 'p' + Date.now(), name: name.trim(), when, tip: 'new' })} />
-        {onRemove && <DangerBtn label="Remove from shelf" onPress={onRemove} />}
-      </Animated.View>
-    </>
+    <Sheet a={edit ? 'Edit ' : 'Add a '} b="product" onClose={onClose}>
+      {scan && <Text style={{ fontSize: 13, fontFamily: F[700], color: t.onTintLut, backgroundColor: t.panel, padding: 12, borderRadius: 16, overflow: 'hidden' }}>Barcode scanning is coming soon. Type the name for now.</Text>}
+      <Field value={name} onChange={setName} label="Product name" placeholder="e.g. Vitamin C serum" autoFocus={!edit} />
+      <Seg value={when} onChange={setWhen} options={[['am', 'Morning'], ['pm', 'Night'], ['both', 'Both']]} />
+      <Cta label={edit ? 'Save' : 'Add to shelf'} arrow={false} disabled={!name.trim()} onPress={() => onAdd(edit ? { ...edit, name: name.trim(), when } : { id: 'p' + Date.now(), name: name.trim(), when, tip: 'new' })} />
+      {onRemove && <DangerBtn label="Remove from shelf" onPress={onRemove} />}
+    </Sheet>
   );
 }
 

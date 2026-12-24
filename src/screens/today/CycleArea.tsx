@@ -12,6 +12,7 @@ import { MONTHS, parts } from '@/lib/dates';
 import { PHASES, heroLine } from '@/lib/content';
 import { keyDates } from '@/lib/areas';
 import { stageRules } from '@/lib/lifeStage';
+import { LONG_LATE } from '@/lib/tips';
 import { Icon, IconName } from '@/ui/Icon';
 import { BarSeg, Float, Tap } from '@/ui/motion';
 import { LABEL, Tint, useTints } from './parts';
@@ -43,8 +44,8 @@ export function CycleArea() {
         </Float>
         {info ? (
           <View style={{ gap: 2 }}>
-            <Text style={[LABEL, { color: hero.lab }]}>Cycle day {info.day}</Text>
-            <Text style={[st.heroTitle, { color: hero.tit }]}>{rules.phases ? PHASES[phase].name : s.lifeStage === 3 ? 'Pregnancy' : 'Your cycle'}</Text>
+            <Text style={[LABEL, { color: hero.lab }]}>{s.lifeStage === 3 ? 'Cycle paused' : `Cycle day ${info.day}`}</Text>
+            <Text style={[st.heroTitle, { color: hero.tit }]}>{rules.phases && info.daysUntilPeriod >= -LONG_LATE ? PHASES[phase].name : s.lifeStage === 3 ? 'Pregnancy' : 'Your cycle'}</Text>
             <Text style={{ fontSize: 14, fontFamily: F[600], color: hero.lab }}>{heroLine(info, { irregular: s.irregular, stage: s.lifeStage })}</Text>
           </View>
         ) : (
@@ -88,7 +89,7 @@ export function CycleArea() {
 
       {kd && (
         <View style={st.tiles}>
-          <DateTile tint={tints.skin} icon="skin" label="Next period" value={short(kd.next)} />
+          <DateTile tint={tints.skin} icon="skin" label="Next period" value={info!.late ? 'Any day' : short(kd.next)} />
           {rules.fertile && <DateTile tint={tints.eat} icon="sun" label="Fertile" value={fertileRange} />}
         </View>
       )}

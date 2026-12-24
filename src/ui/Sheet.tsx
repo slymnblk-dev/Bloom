@@ -1,6 +1,6 @@
 // Shared bottom sheet + small form parts (same look as the "New habit" / "Add a product" sheets).
 import React from 'react';
-import { KeyboardAvoidingView, Modal, Platform, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { F, useTheme } from '@/theme/theme';
 import { Text, TextInput } from '@/ui/Text';
@@ -24,7 +24,7 @@ export function Sheet({ a, b, onClose, children }: { a: string; b: string; onClo
       <Animated.View entering={FadeIn.duration(300)} style={[StyleSheet.absoluteFill, { backgroundColor: t.scrim }]}>
         <Tap accessibilityLabel="Close" onPress={onClose} style={{ flex: 1 }} />
       </Animated.View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.kav} pointerEvents="box-none">
+      <KeyboardAvoidingView behavior="padding" style={s.kav} pointerEvents="box-none">
         <Animated.View entering={SlideInDown.duration(450)} style={[s.sheet, { backgroundColor: t.bg, paddingBottom: bottom }]}>
           <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: t.line }} />
           <Text style={{ fontFamily: F.serif, fontSize: 32, lineHeight: 33.6, color: t.ink }}>{a}<Text style={{ fontFamily: F.serifItalic }}>{b}</Text></Text>
@@ -35,10 +35,10 @@ export function Sheet({ a, b, onClose, children }: { a: string; b: string; onClo
   );
 }
 
-export function Field({ value, onChange, label, placeholder, max = 40 }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; max?: number }) {
+export function Field({ value, onChange, label, placeholder, max = 40, autoFocus = false }: { value: string; onChange: (v: string) => void; label: string; placeholder?: string; max?: number; autoFocus?: boolean }) {
   const t = useTheme();
   return (
-    <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={t.muted} accessibilityLabel={label} maxLength={max}
+    <TextInput value={value} onChangeText={onChange} placeholder={placeholder} placeholderTextColor={t.muted} accessibilityLabel={label} maxLength={max} autoFocus={autoFocus}
       style={{ minHeight: 50, borderRadius: 16, borderWidth: 1, borderColor: t.line, backgroundColor: t.card, paddingHorizontal: 14, fontSize: 15, fontFamily: F[600], color: t.ink }} />
   );
 }
@@ -52,11 +52,14 @@ export function Label({ children }: { children: string }) {
 /** Segmented choice: one of a few options. */
 export function Seg<K extends string>({ value, options, onChange }: { value: K | null; options: [K, string][]; onChange: (k: K) => void }) {
   const t = useTheme();
+  // Small phones: width follows the word, so "Nächste Woche" isn't cut off.
+  const { width } = useWindowDimensions();
+  const small = width < 385 && options.length > 3;
   return (
     <View accessibilityRole="radiogroup" style={[s.tabs, { backgroundColor: t.card, borderColor: t.line }]}>
       {options.map(([k, l]) => (
-        <Tap key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} onPress={() => onChange(k)} style={[s.tab, value === k && { backgroundColor: t.action }]}>
-          <Text numberOfLines={1} style={{ fontSize: 13, fontFamily: F[800], color: value === k ? t.onAction : t.ink }}>{l}</Text>
+        <Tap key={k} accessibilityRole="radio" accessibilityState={{ checked: value === k }} onPress={() => onChange(k)} style={[s.tab, small && { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' }, value === k && { backgroundColor: t.action }]}>
+          <Text numberOfLines={1} style={{ fontSize: small ? (width < 350 ? 11 : 12) : 13, fontFamily: F[800], color: value === k ? t.onAction : t.ink }}>{l}</Text>
         </Tap>
       ))}
     </View>

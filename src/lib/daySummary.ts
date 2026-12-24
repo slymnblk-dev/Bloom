@@ -1,14 +1,14 @@
 // What she logged on one day, for the Calendar's "That day" tiles. Pure + tested.
 import type { AppState } from '@/state/store';
-import { phaseOnDate } from './phaseOnDate';
 import { ISODate } from './dates';
 import { isDone, isGentle } from './habits';
-import { MEALS, WORKOUTS, Workout } from './plans';
+import { gentleOn } from './lifeStage';
+import { mealFor, tipKind, workoutById } from './tips';
 
-export const workoutById = (id: string): Workout | undefined => Object.values(WORKOUTS).flat().find((w) => w.id === id);
+export { workoutById };
 
 export function habitsOn(s: AppState, day: ISODate) {
-  const gentle = isGentle(s.gentle, s.cycle, day);
+  const gentle = isGentle(gentleOn(s), s.cycle, day);
   return { done: s.habits.filter((h) => isDone(h, s.habitLog, day, gentle)).length, total: s.habits.length };
 }
 
@@ -19,8 +19,8 @@ export function moveOn(s: AppState, day: ISODate) {
   return { count: guided.length + own.length, min: [...guided, ...own].reduce((a, b) => a + b, 0) };
 }
 
-/** The meal ideas shown that day follow that day's phase. */
+/** The meal ideas shown that day follow that day's tips. */
 export function mealOn(s: AppState, day: ISODate) {
-  const meal = MEALS[phaseOnDate(s.cycle, day) ?? 'follicular'];
+  const meal = mealFor(tipKind(s, day));
   return { meal, done: (s.foodDone[day] ?? []).length, total: meal.items.length };
 }

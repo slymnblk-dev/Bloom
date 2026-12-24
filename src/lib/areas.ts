@@ -16,6 +16,7 @@ export function areaList(spaces: Record<SpaceKey, boolean>): Area[] {
 export function keyDates(info: CycleInfo, today: ISODate): { next: ISODate; fertile: [ISODate, ISODate] } {
   const next = info.nextPeriod;
   let start = addDays(info.lastStart, info.ovulationDay - 1);
-  if (addDays(start, 2) < today) start = addDays(next, info.ovulationDay - 1);
+  // Also right when she is very late: keep moving on until it's not in the past.
+  while (addDays(start, 2) < today) start = addDays(start, info.cycleLength);
   return { next, fertile: [start, addDays(start, 2)] };
 }

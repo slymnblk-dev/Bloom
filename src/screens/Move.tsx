@@ -1,6 +1,6 @@
 // Workouts, Player, Food, Insights: match boards Move, Player, Eat, Insights, InsightsEmpty (+ Dark).
 import React, { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/ui/Text';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -10,24 +10,27 @@ import { F, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 import { cycleInfo } from '@/lib/cycle';
 import { PHASE_SHORT } from '@/lib/content';
-import { MEALS, WHY_MOVE, WORKOUTS, Workout } from '@/lib/plans';
+import type { Workout } from '@/lib/plans';
+import { tipKind, whyMove, workoutById, workoutsFor } from '@/lib/tips';
 import { insights } from '@/lib/insights';
+import { initial } from '@/lib/name';
 import { Icon, PathIcon } from '@/ui/Icon';
 import { Breathe, Float, GrowX, Rise, Tap, usePop } from '@/ui/motion';
 import { Cta, useTop } from '@/ui/Onboard';
 import { useDay } from '@/state/useDay';
 import { DayBanner, backToCalendar } from '@/ui/DayBanner';
 import { mealOn } from '@/lib/daySummary';
-import { phaseOnDate } from '@/lib/phaseOnDate';
 
 const LABEL = { fontSize: 12, fontFamily: F[800], letterSpacing: 0.96, textTransform: 'uppercase' } as const;
 const HEART = 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z';
 const toToday = () => router.navigate('/');
 
-function usePhase() {
+function useTip() {
   const { s } = useStore();
-  const info = cycleInfo(s.cycle, s.today);
-  return { info, phase: info?.phase ?? 'follicular' };
+  // The phase chip only shows when phases apply to her (see tips.ts).
+  const tip = tipKind(s, s.today);
+  const info = tip === 'steady' || tip === 'pregnant' ? null : cycleInfo(s.cycle, s.today);
+  return { info, tip };
 }
 
 function Why({ text }: { text: string }) {
@@ -45,9 +48,9 @@ export function Workouts() {
   const t = useTheme();
   const { s, dispatch } = useStore();
   const insets = useSafeAreaInsets();
-  const { info, phase } = usePhase();
+  const { info, tip } = useTip();
   const [alt, setAlt] = useState(false);
-  const w = WORKOUTS[phase][alt ? 1 : 0];
+  const w = workoutsFor(tip)[alt ? 1 : 0];
   const fav = s.favWorkouts.includes(w.id);
   const pop = usePop(fav, 1.15);
   return (
@@ -64,7 +67,7 @@ export function Workouts() {
               </Animated.View>
             </Tap>
           </View>
-          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{PHASE_SHORT[phase]} · day {info.day}</Text>}
+          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{PHASE_SHORT[info.phase]} · day {info.day}</Text>}
           <View style={{ gap: 4 }}>
             <Text accessibilityRole="header" style={{ fontFamily: F.serifItalic, fontSize: 50, lineHeight: 50, color: t.ink }}>{w.title}</Text>
             <Text style={{ fontSize: 14, fontFamily: F[600], color: t.onTintFoll }}>{w.sub}</Text>
@@ -78,7 +81,7 @@ export function Workouts() {
             ))}
           </View>
         </Rise>
-        <Why text={WHY_MOVE[phase]} />
+        <Why text={whyMove(tip)} />
         <Rise delay={100} style={{ paddingTop: 16, paddingHorizontal: 24 }}>
           <Text style={{ fontFamily: F.serif, fontSize: 24, lineHeight: 24, paddingBottom: 6, color: t.ink }}>{w.moves.length} <Text style={{ fontFamily: F.serifItalic }}>moves</Text></Text>
           {w.moves.map((m, k) => (
@@ -109,9 +112,10 @@ export function Player() {
   const t = useTheme();
   const { dispatch } = useStore();
   const { top } = useTop();
+  const { height } = useWindowDimensions();
   const { w: id } = useLocalSearchParams<{ w?: string }>();
-  const { phase } = usePhase();
-  const w: Workout = Object.values(WORKOUTS).flat().find((x) => x.id === id) ?? WORKOUTS[phase][0];
+  const { tip } = useTip();
+  const w: Workout = workoutById(id) ?? workoutsFor(tip)[0];
   const [i, setI] = useState(0);
   const [left, setLeft] = useState(w.moves[0].sec);
   const [paused, setPaused] = useState(false);
@@ -121,7 +125,8 @@ export function Player() {
   const go = (step: number) => {
     const j = ref.current.i + step;
     if (j < 0) return;
-    if (j >= w.moves.length) { setDone(true); dispatch({ type: 'workoutDone', id: w.id }); return; }
+    if (ref.current.done) return; // a double tap must not count the workout twice
+    if (j >= w.moves.length) { ref.current.done = true; setDone(true); dispatch({ type: 'workoutDone', id: w.id }); return; }
     setI(j); setLeft(w.moves[j].sec);
   };
   useEffect(() => {
@@ -133,6 +138,7 @@ export function Player() {
     return () => clearInterval(timer);
   }, []);
   const m = w.moves[i], nx = w.moves[i + 1];
+  const ring = Math.min(270, Math.max(150, height - 470)); // smaller ring on small phones
   const frac = 1 - left / m.sec;
   const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
   if (done) {
@@ -150,7 +156,7 @@ export function Player() {
           <Text style={{ fontFamily: F.serif, fontSize: 46, lineHeight: 46, color: t.ink, textAlign: 'center' }}>Beautifully <Text style={{ fontFamily: F.serifItalic }}>done.</Text></Text>
           <Text style={{ fontSize: 15, fontFamily: F[600], color: t.muted, lineHeight: 21.75, textAlign: 'center' }}>{w.min} {w.adj} minutes for your body. That counts.</Text>
         </View>
-        <View style={{ position: 'absolute', left: 20, right: 20, bottom: 30 }}><Cta label="Back to today" arrow={false} onPress={toToday} /></View>
+        <View style={{ position: 'absolute', left: 20, right: 20, bottom: 30 }}><Cta label="Back to today" arrow={false} onPress={() => router.dismissTo('/')} /></View>
       </View>
     );
   }
@@ -167,20 +173,20 @@ export function Player() {
         <View style={{ flexDirection: 'row', gap: 6, marginTop: 18 }} accessibilityLabel={`Move ${i + 1} of ${w.moves.length}`}>
           {w.moves.map((_, k) => <View key={k} style={{ height: 6, borderRadius: 3, width: k === i ? 28 : 6, backgroundColor: k <= i ? t.action : t.dark ? '#5A4650' : '#E4CBD3' }} />)}
         </View>
-        <View style={{ width: 270, height: 270, marginTop: 26 }}>
-          <Svg width={270} height={270} viewBox="0 0 270 270">
+        <View style={{ width: ring, height: ring, marginTop: ring < 270 ? 14 : 26 }}>
+          <Svg width={ring} height={ring} viewBox="0 0 270 270">
             <Circle cx={135} cy={135} r={118} fill={t.tintFoll} />
             <Circle cx={135} cy={135} r={118} fill="none" stroke={t.hero.follicular.deco} strokeWidth={14} />
             <Circle cx={135} cy={135} r={118} fill="none" stroke={t.action} strokeWidth={14} strokeDasharray="741" strokeDashoffset={741 * (1 - frac)} transform="rotate(-90 135 135)" />
           </Svg>
           <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', gap: 4 }]}>
-            <Text accessibilityLiveRegion="polite" style={{ fontFamily: F.serif, fontSize: 64, lineHeight: 64, color: t.ink }}>{clock}</Text>
+            <Text style={{ fontFamily: F.serif, fontSize: 64, lineHeight: 64, color: t.ink }}>{clock}</Text>
             <Text style={[LABEL, { fontSize: 13, letterSpacing: 1.04, color: t.onTintFoll }]}>Move {i + 1} of {w.moves.length}</Text>
           </View>
         </View>
-        <Text style={{ marginTop: 26, fontFamily: F.serifItalic, fontSize: 38, lineHeight: 39.9, textAlign: 'center', paddingHorizontal: 24, color: t.ink }}>{m.name}</Text>
+        <Text style={{ marginTop: ring < 270 ? 14 : 26, fontFamily: F.serifItalic, fontSize: ring < 200 ? 28 : 38, lineHeight: ring < 200 ? 30 : 39.9, textAlign: 'center', paddingHorizontal: 24, color: t.ink }}>{m.name}</Text>
         <Text style={{ marginTop: 8, fontSize: 14, fontFamily: F[600], color: t.muted, textAlign: 'center', paddingHorizontal: 40, lineHeight: 20.3 }}>{m.cue}</Text>
-        {nx && (
+        {nx && ring >= 200 && (
           <View style={[st.next, { backgroundColor: t.card, borderColor: t.line }]}>
             <Text style={[LABEL, { color: t.muted }]}>Up next</Text>
             <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{nx.name}</Text>
@@ -204,11 +210,10 @@ export function Food() {
   const { s, dispatch } = useStore();
   const insets = useSafeAreaInsets();
   const { day, past } = useDay();
-  const today = usePhase();
+  const today = useTip();
   // A past day shows that day's ideas (they follow the phase), so ticks match what she saw.
   const { meal } = mealOn(s, day);
   const info = past ? null : today.info;
-  const phase = past ? (phaseOnDate(s.cycle, day) ?? 'follicular') : today.phase;
   const done = s.foodDone[day] ?? [];
   const leave = () => (past ? backToCalendar(day) : toToday());
   return (
@@ -217,7 +222,7 @@ export function Food() {
         <Rise delay={0} style={[st.hero, { paddingTop: Math.max(50, insets.top + 6), paddingBottom: 24, backgroundColor: t.tintOv }]}>
           <View style={[st.deco, { backgroundColor: t.hero.ovulation.deco }]} />
           <View><Tap accessibilityRole="button" accessibilityLabel="Back" onPress={leave} style={[st.round, { backgroundColor: t.card, borderWidth: 1, borderColor: t.line }]}><Icon name="chevL" size={18} color={t.ink} width={2} /></Tap></View>
-          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{PHASE_SHORT[phase]} · day {info.day}</Text>}
+          {info && <Text style={[st.chip, { color: t.onTintLut, backgroundColor: t.tintLut }]}>{PHASE_SHORT[info.phase]} · day {info.day}</Text>}
           <View style={{ gap: 4 }}>
             <Text accessibilityRole="header" style={{ fontFamily: F.serifItalic, fontSize: 46, lineHeight: 46, color: t.ink }}>{meal.title}</Text>
             <Text style={{ fontSize: 14, fontFamily: F[600], color: t.onTintOv }}>{meal.sub}</Text>
@@ -260,11 +265,12 @@ export function Insights() {
   const { s } = useStore();
   const insets = useSafeAreaInsets();
   const ins = insights(s.cycle, s.logs);
+  const scale = Math.max(35, ins.max + 1); // long cycles still fit the bar
   const head = (
     <Rise delay={0} style={{ paddingTop: Math.max(54, insets.top + 10), paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
       <Text accessibilityRole="header" style={{ fontFamily: F.serifItalic, fontSize: 44, lineHeight: 44, color: t.ink }}>Insights</Text>
       <Tap accessibilityRole="link" accessibilityLabel="Profile" onPress={() => router.push('/profile')} style={{ width: 46, height: 46, borderRadius: 23, backgroundColor: t.tintLut, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onTintLut }}>{s.name ? s.name[0].toUpperCase() : '·'}</Text>
+        <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onTintLut }}>{initial(s.name)}</Text>
       </Tap>
     </Rise>
   );
@@ -293,7 +299,7 @@ export function Insights() {
             </View>
           </Rise>
           <Rise delay={100} style={{ marginTop: 14, marginHorizontal: 16 }}>
-            <Tap accessibilityRole="link" onPress={() => router.navigate('/calendar')} style={[st.logBtn, { backgroundColor: t.action }]}>
+            <Tap accessibilityRole="link" onPress={() => router.push('/log')} style={[st.logBtn, { backgroundColor: t.action }]}>
               <Icon name="plus" size={18} color={t.plusOnAction} width={2.2} />
               <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onAction }}>Log today</Text>
             </Tap>
@@ -324,8 +330,8 @@ export function Insights() {
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ width: 34, fontSize: 12, fontFamily: F[700], color: t.muted }}>{c.m}</Text>
               <View style={{ flexGrow: 1, height: 14, flexDirection: 'row', gap: 2 }}>
-                <GrowX style={{ width: `${(c.period / 35) * 100}%`, borderTopLeftRadius: 7, borderBottomLeftRadius: 7, backgroundColor: t.phase.period }} />
-                <GrowX style={{ width: `${((c.len - c.period) / 35) * 100}%`, borderTopRightRadius: 7, borderBottomRightRadius: 7, backgroundColor: t.tintLut }} />
+                <GrowX style={{ width: `${(c.period / scale) * 100}%`, borderTopLeftRadius: 7, borderBottomLeftRadius: 7, backgroundColor: t.phase.period }} />
+                <GrowX style={{ width: `${((c.len - c.period) / scale) * 100}%`, borderTopRightRadius: 7, borderBottomRightRadius: 7, backgroundColor: t.tintLut }} />
               </View>
               <Text style={{ width: 22, textAlign: 'right', fontSize: 13, fontFamily: F[800], color: t.ink }}>{c.len}</Text>
             </View>
@@ -354,8 +360,8 @@ const st = StyleSheet.create({
   move: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 48, borderBottomWidth: 1 },
   num: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   actions: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', gap: 10 },
-  swap: { minHeight: 58, paddingHorizontal: 20, borderRadius: 29, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 0 },
-  start: { flexGrow: 1, minHeight: 58, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  swap: { minHeight: 58, paddingHorizontal: 18, borderRadius: 29, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, flexShrink: 0 },
+  start: { flexGrow: 1, flexShrink: 1, minHeight: 58, paddingHorizontal: 12, borderRadius: 29, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
   next: { marginTop: 22, borderWidth: 1, borderRadius: 20, paddingVertical: 10, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
   controls: { position: 'absolute', left: 0, right: 0, bottom: 40, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 22 },
   ctrl: { width: 58, height: 58, borderRadius: 29, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

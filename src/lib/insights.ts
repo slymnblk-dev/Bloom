@@ -1,5 +1,5 @@
 // Insights from her own logs: cycle lengths, period length, energy pattern.
-import { CycleData, Phase, cycleInfo, periodLengthFor, MIN_CYCLE, MAX_CYCLE } from './cycle';
+import { CycleData, Phase, periodLengthFor, MIN_CYCLE, MAX_CYCLE } from './cycle';
 import { ISODate, MONTHS, diffDays, parts } from './dates';
 import { phaseOnDate } from './phaseOnDate';
 import type { DayLog } from '@/state/store';

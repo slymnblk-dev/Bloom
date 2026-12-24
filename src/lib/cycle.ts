@@ -114,25 +114,37 @@ export function dayMark(data: CycleData, date: ISODate, today: ISODate, opt: { p
 
 export type PeriodMode = 0 | 1 | 2; // started, ended, no period
 
-/** Smart default for the Log screen, so she rarely has to change it. */
-export function defaultMode(info: CycleInfo | null, data: CycleData, today: ISODate): PeriodMode {
-  if (!info) return 0;
-  const inPeriod = info.day <= info.periodLength + 2 && !data.periodEnds.some((e) => e >= info.lastStart && e <= today);
-  if (inPeriod) return 1;
-  // Only pre-pick "Period started" when it's really due (2 days or late):
-  // + is the one log button, so a mood-only log must never start a period.
-  if (info.daysUntilPeriod <= 2) return 0;
-  return 2;
+/** A "period" tap this close to a logged start is the same period, never a new cycle. */
+const SAME_PERIOD = 10;
+
+/** The logged start this date still belongs to (even past the usual length), if any. */
+export function recentStart(data: CycleData, date: ISODate): ISODate | null {
+  return sorted(data.periodStarts).filter((s) => s <= date && diffDays(s, date) < SAME_PERIOD).pop() ?? null;
+}
+
+/**
+ * What the Log screen pre-picks. Rule: + is the one log button, so saving a mood
+ * must never start or end a period by itself. Only "on my period" is pre-picked
+ * (it changes nothing in her cycle) while a logged period is running.
+ */
+export function defaultMode(data: CycleData, date: ISODate): PeriodMode {
+  const covering = periodStartCovering(data, date);
+  if (!covering) return 2;
+  return data.periodEnds.includes(date) ? 1 : 0;
 }
 
 /** Applies a saved log to the cycle data. Returns new data, never mutates. */
 export function applyPeriodLog(data: CycleData, date: ISODate, mode: PeriodMode): CycleData {
   if (mode === 0) {
-    // Same period logged twice (within its length): keep the earlier start.
-    const near = data.periodStarts.find((s) => s <= date && diffDays(s, date) < data.settings.periodLength);
-    if (near) return data;
+    const near = recentStart(data, date);
+    if (near) {
+      if (diffDays(near, date) < periodLengthFor(data, near)) return data; // already inside it
+      // Still bleeding after the usual (or logged) end: the period just gets longer.
+      const ends = data.periodEnds.filter((e) => !(e >= near && diffDays(near, e) <= 14));
+      return { ...data, periodEnds: sorted([...ends, date]) };
+    }
     // A start logged a few days before an existing one replaces it.
-    const starts = data.periodStarts.filter((s) => !(s > date && diffDays(date, s) < data.settings.periodLength));
+    const starts = data.periodStarts.filter((s) => !(s > date && diffDays(date, s) < SAME_PERIOD));
     return { ...data, periodStarts: sorted([...starts, date]) };
   }
   if (mode === 1) {

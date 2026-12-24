@@ -3,6 +3,9 @@
 // 4 (peri)menopause, 5 not sure.
 export interface StageRules { predict: boolean; fertile: boolean; phases: boolean }
 
+/** Gentle mode follows phases, so it rests when phases don't apply to her. */
+export const gentleOn = (s: { gentle: boolean; lifeStage: number }) => s.gentle && stageRules(s.lifeStage).phases;
+
 export function stageRules(stage: number): StageRules {
   switch (stage) {
     case 1: return { predict: true, fertile: false, phases: false }; // pill bleeds are not a natural cycle

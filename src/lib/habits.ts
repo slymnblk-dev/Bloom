@@ -24,10 +24,10 @@ export const DEMO_HABITS: Habit[] = [
   { id: 'phone', title: 'Phone off by 23:00', icon: 'moon', tint: 'lut' },
 ];
 
-/** Gentle days: luteal or period phase, when gentle mode is on. */
+/** Gentle days: luteal or period phase, when gentle mode is on. Not forever when a period is weeks late. */
 export function isGentle(on: boolean, c: CycleData, date: ISODate) {
   const i = cycleInfo(c, date);
-  return on && !!i && (i.phase === 'luteal' || i.phase === 'period');
+  return on && !!i && i.daysUntilPeriod >= -14 && (i.phase === 'luteal' || i.phase === 'period');
 }
 
 export const goalOf = (h: Habit, gentle: boolean) => (h.goal ? (gentle && h.gentleGoal ? h.gentleGoal : h.goal) : 1);
@@ -55,6 +55,10 @@ export function demoHabitLog(today: ISODate): HabitLog {
   return log;
 }
 
+/** Demo data (translated); everything she types herself is shown exactly as typed. */
+export const isSample = (id: string) => /^[tp]\d$/.test(id);
+export const isDefaultHabit = (h: Habit) => DEMO_HABITS.some((d) => d.id === h.id && d.title === h.title);
+
 // ---- To-dos ----
 export type Energy = 'High' | 'Medium' | 'Low';
 export interface Todo { id: string; t: string; e: Energy; due?: ISODate; done: boolean; doneOn?: ISODate }
@@ -75,8 +79,9 @@ export function demoTodos(today: ISODate): Todo[] {
 /** 0 Today (incl. overdue), 1 Upcoming, 2 Done. */
 export function todoTab(list: Todo[], tab: 0 | 1 | 2, today: ISODate) {
   if (tab === 2) return list.filter((x) => x.done);
-  if (tab === 1) return list.filter((x) => !!x.due && x.due > today);
-  // Done tasks stay on Today only on the day they were ticked; then they move to Done.
+  // Done tasks stay where they were ticked for that day only; then they move to Done.
+  // Upcoming: soonest first.
+  if (tab === 1) return list.filter((x) => !!x.due && x.due > today && (!x.done || x.doneOn === today)).sort((a, b) => (a.due! < b.due! ? -1 : a.due! > b.due! ? 1 : 0));
   return list.filter((x) => (!x.due || x.due <= today) && (!x.done || x.doneOn === today));
 }
 

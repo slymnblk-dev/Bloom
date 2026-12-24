@@ -10,10 +10,11 @@ export const MAX_SCALE = 1.3;
 const translate = (c: ReactNode): ReactNode =>
   typeof c === 'string' ? tr(c) : Array.isArray(c) ? Children.map(c, (x) => (typeof x === 'string' ? tr(x) : x)) : c;
 
-export function Text({ children, accessibilityLabel, ...p }: ComponentProps<typeof RNText>) {
+/** `raw`: her own words (names, tasks, products), never translated. */
+export function Text({ children, accessibilityLabel, raw = false, ...p }: ComponentProps<typeof RNText> & { raw?: boolean }) {
   return (
     <RNText maxFontSizeMultiplier={MAX_SCALE} accessibilityLabel={accessibilityLabel && tr(accessibilityLabel)} {...p}>
-      {translate(children)}
+      {raw ? children : translate(children)}
     </RNText>
   );
 }

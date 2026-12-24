@@ -7,10 +7,9 @@ import { router } from 'expo-router';
 import { Text } from '@/ui/Text';
 import { F, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
-import { cycleInfo } from '@/lib/cycle';
-import { PHASES } from '@/lib/content';
-import { MEALS, WHY_MOVE, WORKOUTS } from '@/lib/plans';
-import { ENERGY_TIP, todoTab } from '@/lib/habits';
+import { energyTip, mealFor, skinFor, tipKind, whyMove, workoutsFor } from '@/lib/tips';
+import { isSample, todoTab } from '@/lib/habits';
+import { useUndo } from '@/ui/Undo';
 import { Icon, IconName } from '@/ui/Icon';
 import { Float, Tap } from '@/ui/motion';
 import { AreaHero, CheckRow, LABEL, SectionHead, Sparkle, Tint, st, useTints } from './parts';
@@ -18,17 +17,13 @@ import { skinPattern } from '@/lib/skin';
 import { moveOn } from '@/lib/daySummary';
 import { ActivitySheet } from '@/ui/ActivitySheet';
 
-function usePhase() {
-  const { s } = useStore();
-  return cycleInfo(s.cycle, s.today)?.phase ?? 'follicular';
-}
+const useTip = () => { const { s } = useStore(); return tipKind(s, s.today); };
 
 export function SkinArea() {
   const t = useTheme();
   const tints = useTints();
-  const { s, dispatch } = useStore();
-  const phase = usePhase();
-  const pc = PHASES[phase].skin;
+  const { s } = useStore();
+  const pc = skinFor(useTip());
   const pat = skinPattern(s.cycle, s.skin);
   // Her skin tools, right on Today (diary, pattern, shelf).
   const tools: [string, string, string, Tint, IconName, boolean][] = [
@@ -66,8 +61,8 @@ export function SkinArea() {
 export function MoveArea() {
   const t = useTheme();
   const tints = useTints();
-  const phase = usePhase();
-  const [w, alt] = WORKOUTS[phase];
+  const tip = useTip();
+  const [w, alt] = workoutsFor(tip);
   const { s } = useStore();
   const [logging, setLogging] = useState(false);
   const mv = moveOn(s, s.today);
@@ -99,7 +94,7 @@ export function MoveArea() {
         <View style={[st.circle34, { backgroundColor: tints.lut.bg }]}><Icon name="today" size={18} color={t.hero.luteal.lab} /></View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>Why today</Text>
-          <Text style={{ fontSize: 13, fontFamily: F[600], lineHeight: 18.2, color: t.muted }}>{WHY_MOVE[phase]}</Text>
+          <Text style={{ fontSize: 13, fontFamily: F[600], lineHeight: 18.2, color: t.muted }}>{whyMove(tip)}</Text>
         </View>
       </View>
       <Tap accessibilityRole="link" onPress={() => router.push({ pathname: '/player', params: { w: alt.id } })} style={[st.card, a.alt, { backgroundColor: t.card, borderColor: t.line }]}>
@@ -127,8 +122,7 @@ export function EatArea() {
   const t = useTheme();
   const tints = useTints();
   const { s, dispatch } = useStore();
-  const phase = usePhase();
-  const meal = MEALS[phase];
+  const meal = mealFor(useTip());
   const done = s.foodDone[s.today] ?? [];
   return (
     <>
@@ -157,24 +151,25 @@ export function TodosArea() {
   const t = useTheme();
   const tints = useTints();
   const { s, dispatch } = useStore();
-  const phase = usePhase();
+  const undo = useUndo();
+  const tip = useTip();
   const open = todoTab(s.todos, 0, s.today).filter((x) => !x.done);
   const tag = { High: tints.move, Medium: tints.eat, Low: tints.lut } as const;
   return (
     <>
-      <AreaHero tint={tints.move} label="To-dos · today" title={open.length ? `${open.length} left` : 'All clear'} line={ENERGY_TIP[phase]} />
+      <AreaHero tint={tints.move} label="To-dos · today" title={open.length ? `${open.length} left` : 'All clear'} line={energyTip(tip)} />
       <View style={[st.list, { marginTop: 12 }]}>
         {open.slice(0, 4).map((x) => (
-          <Tap key={x.id} accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={x.t} onPress={() => dispatch({ type: 'toggleTodo', id: x.id })}
+          <Tap key={x.id} accessibilityRole="checkbox" accessibilityState={{ checked: false }} accessibilityLabel={x.t} onPress={() => { dispatch({ type: 'toggleTodo', id: x.id }); undo.show('Task done', () => dispatch({ type: 'toggleTodo', id: x.id })); }}
             style={[st.row, { backgroundColor: t.card, borderColor: t.line, padding: 14 }]}>
             <View style={[st.box, { borderWidth: 1.5, borderColor: t.check }]} />
-            <Text style={{ flex: 1, fontSize: 14, fontFamily: F[800], color: t.ink }}>{x.t}</Text>
+            <Text raw={!isSample(x.id)} style={{ flex: 1, minWidth: 0, fontSize: 14, fontFamily: F[800], color: t.ink }}>{x.t}</Text>
             <Text style={[a.tag, { backgroundColor: tag[x.e].bg, color: tag[x.e].chip }]}>{x.e} energy</Text>
           </Tap>
         ))}
         <Tap accessibilityRole="link" onPress={() => router.push('/todos')} style={[a.add, { borderColor: t.check }]}>
           <Icon name="plus" size={16} color={t.muted} width={2.2} />
-          <Text style={{ fontSize: 14, fontFamily: F[800], color: t.muted }}>Add a task</Text>
+          <Text style={{ fontSize: 14, fontFamily: F[800], color: t.muted }}>{open.length > 4 ? `Add a task or see all ${open.length}` : 'Add a task'}</Text>
         </Tap>
       </View>
     </>

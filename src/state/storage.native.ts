@@ -21,10 +21,13 @@ let dbp: Promise<SQLite.SQLiteDatabase> | null = null;
 function db() {
   if (!dbp) {
     dbp = (async () => {
+      // Read the key first. If the phone can't give it right now, fail here and
+      // try again later: her database is fine and must stay where it is.
+      const key = await dbKey();
       const open = async () => {
         const d = await SQLite.openDatabaseAsync('bloom.db');
         try {
-          await d.execAsync(`PRAGMA key = "x'${await dbKey()}'"`);
+          await d.execAsync(`PRAGMA key = "x'${key}'"`);
           await d.execAsync('CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY NOT NULL, v TEXT NOT NULL)');
           return d;
         } catch (e) {
@@ -39,13 +42,14 @@ function db() {
         // backup of another phone). Set it aside and start a clean database,
         // instead of failing on every save.
         try {
-          new File(Paths.document, 'SQLite', 'bloom.db').move(new File(Paths.document, 'SQLite', `bloom-unreadable-${Date.now()}.db`));
+          new File(Paths.document, 'SQLite', 'bloom.db').moveSync(new File(Paths.document, 'SQLite', `bloom-unreadable-${Date.now()}.db`));
         } catch {
           await SQLite.deleteDatabaseAsync('bloom.db').catch(() => {});
         }
         return open();
       }
     })();
+    dbp.catch(() => { dbp = null; }); // a failed open is retried next time
   }
   return dbp;
 }

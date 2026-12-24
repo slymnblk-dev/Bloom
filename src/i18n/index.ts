@@ -39,6 +39,29 @@ export function tr(s: string, lang: Lang = current): string {
   return m[1] + translateCore(core) + m[3];
 }
 
+const MONTH = /^(January|February|March|April|May|June|July|August|September|October|November|December) (\d+)$/;
+const DAY = /^(\w+day) (\d+) (\w+)$/;
+
+/**
+ * Button names for screen readers. They are built from parts ("Move, 30 min",
+ * "Next period: Dec 15", "Journal, Monday 7 December"), so translate part by part.
+ */
+export function trLabel(s: string, lang: Lang = current): string {
+  if (lang === 'en' || !s) return s;
+  if (DE[s] !== undefined) return DE[s];
+  const time = /^(.+) time, (\d\d:\d\d)$/.exec(s);
+  if (time) return `${tr(time[1], lang)}: Uhrzeit ${time[2]}`;
+  const edit = /^Edit (.+)$/.exec(s);
+  if (edit) return `${tr(edit[1], lang)} bearbeiten`;
+  const sep = s.includes(', ') ? ', ' : ': ';
+  if (s.includes(sep)) return s.split(sep).map((x) => trLabel(x, lang)).join(sep);
+  const m = MONTH.exec(s);
+  if (m) return `${m[2]}. ${tr(m[1], lang)}`;
+  const d = DAY.exec(s);
+  if (d) return `${tr(d[1], lang)}, ${d[2]}. ${tr(d[3], lang)}`;
+  return tr(s, lang);
+}
+
 function translateCore(core: string): string {
   const hit = DE[core];
   if (hit !== undefined) return hit;
@@ -46,7 +69,7 @@ function translateCore(core: string): string {
     const r = p.re.exec(core);
     if (!r) continue;
     const vals: Record<string, string> = {};
-    p.names.forEach((n, i) => { vals[n] = tr(r[i + 1]); });
+    p.names.forEach((n, i) => { vals[n] = n === 'raw' ? r[i + 1] : tr(r[i + 1]); }); // {raw}: her own words
     return p.de.replace(/\{(\w+)\}/g, (_, n) => vals[n] ?? '');
   }
   missing(core);

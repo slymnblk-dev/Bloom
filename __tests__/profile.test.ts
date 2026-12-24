@@ -5,9 +5,9 @@ import { demoState, freshState, reducer } from '@/state/store';
 describe('export', () => {
   it('writes a header and one row per logged day', () => {
     const csv = buildCsv(demoState()).trim().split('\n');
-    expect(csv[0]).toBe('date,period_started,period_ended,flow,mood,tracked,symptoms,skin,note');
-    expect(csv).toContain('2026-11-17,yes,,,,,,,');
-    expect(csv.find((l) => l.startsWith('2026-12-09'))).toBe('2026-12-09,,,,,Mood,Cramps,Oily,');
+    expect(csv[0]).toBe('date,period_started,period_ended,flow,mood,high_energy,symptoms,skin,note,skin_diary,skin_spots,skin_notes,habits_done,active_minutes,food_tried');
+    expect(csv.find((r) => r.startsWith('2026-11-17'))).toBe('2026-11-17,yes,,,,,,,,,,,,,');
+    expect(csv.find((l) => l.startsWith('2026-12-09'))).toBe('2026-12-09,,,,,,Cramps,Oily,,meh,Chin,Breakout; Oily,3 of 5,,');
   });
   it('keeps notes with commas, quotes and new lines intact', () => {
     expect(cell('tired, "very"\nok')).toBe('"tired, ""very""\nok"');

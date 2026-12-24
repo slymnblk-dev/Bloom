@@ -252,6 +252,24 @@ export const DE: Record<string, string> = {
   'Log activity': 'Aktivität eintragen', 'What did you do?': 'Was hast du gemacht?', Walk: 'Spaziergang', Run: 'Laufen', Yoga: 'Yoga', Gym: 'Fitness', Other: 'Anderes',
   Minutes: 'Minuten', 'Add activity': 'Aktivität hinzufügen', 'Workout removed': 'Workout entfernt', 'Activity removed': 'Aktivität entfernt',
   'Log your own activity': 'Eigene Aktivität eintragen', 'Walk, run, yoga, gym…': 'Spaziergang, Laufen, Yoga, Fitness…', Logged: 'Eingetragen', 'Not logged': 'Nicht eingetragen', 'Nothing yet': 'Noch nichts',
+  'Restoring from an encrypted backup arrives together with the backup feature.': 'Die Wiederherstellung kommt zusammen mit dem verschlüsselten Backup.',
+  'On my period': 'Periode läuft', 'Saved.': 'Gespeichert.', 'There is no period to end yet. Log its first day in the Calendar.': 'Es gibt noch keine Periode zum Beenden. Trage ihren ersten Tag im Kalender ein.',
+  'Any day': 'Bald', 'Cycle paused': 'Zyklus pausiert', 'Task done': 'Aufgabe erledigt', 'Photo removed': 'Foto entfernt', 'Add one': 'Eins mehr',
+  'One moment.': 'Einen Moment.', 'Your data is safe, but your phone could not open it just now.': 'Deine Daten sind sicher, aber dein Handy konnte sie gerade nicht öffnen.', 'Try again': 'Nochmal versuchen',
+  'Gentle stretch': 'Sanftes Dehnen', 'Seated and slow': 'Im Sitzen und langsam', Chair: 'Stuhl', 'Shoulder rolls': 'Schulterkreisen', 'Side stretch': 'Seitdehnung', 'Ankle circles': 'Fußkreisen', 'Slow breathing': 'Langsames Atmen',
+  'Roll your shoulders back, slow and wide.': 'Rolle die Schultern langsam und weit nach hinten.', 'One arm up, lean gently. Switch halfway.': 'Ein Arm nach oben, sanft neigen. Nach der Hälfte wechseln.',
+  'Lift one foot and draw slow circles. Switch halfway.': 'Hebe einen Fuß und zeichne langsame Kreise. Nach der Hälfte wechseln.', 'Rest your hands in your lap and breathe.': 'Lege die Hände in den Schoß und atme.',
+  'Balanced plate': 'Ausgewogener Teller', 'Simple food, steady energy': 'Einfaches Essen, stabile Energie', 'Protein, fiber and vegetables keep your energy steady.': 'Eiweiß, Ballaststoffe und Gemüse halten deine Energie stabil.',
+  'Meals with protein, fiber and vegetables keep your energy steady through the day.': 'Mahlzeiten mit Eiweiß, Ballaststoffen und Gemüse halten deine Energie über den Tag stabil.',
+  'Calm & simple': 'Ruhig & einfach', 'Cleanse, hydrate, protect. That is all your skin needs today.': 'Reinigen, pflegen, schützen. Mehr braucht deine Haut heute nicht.',
+  'Gentle movement can feel good now. Ask your doctor or midwife what suits you.': 'Sanfte Bewegung kann jetzt guttun. Frag deine Ärztin oder Hebamme, was für dich passt.',
+  'A little movement most days lifts your mood and sleep. Pick what feels good.': 'Ein wenig Bewegung an den meisten Tagen hilft Stimmung und Schlaf. Wähle, was sich gut anfühlt.',
+  'Pick the one thing that matters most today. The rest can wait.': 'Wähle das eine, das heute am wichtigsten ist. Der Rest kann warten.',
+  'Log your period first, so we can match your skin to your cycle.': 'Trage zuerst deine Periode ein, damit wir deine Haut mit deinem Zyklus abgleichen können.',
+  'No breakouts in your diary so far. Keep logging and we’ll spot any changes.': 'Bisher keine Unreinheiten in deinem Tagebuch. Trage weiter ein, dann erkennen wir Veränderungen.',
+  'Edit product': 'Produkt bearbeiten',
+  'All cycles, logs, photos and notes will be erased from this phone. This can’t be undone.': 'Alle Zyklen, Einträge, Fotos und Notizen werden von diesem Handy gelöscht. Das lässt sich nicht rückgängig machen.',
+  'Your data is gone from this phone. Thank you for trusting us.': 'Deine Daten sind von diesem Handy gelöscht. Danke für dein Vertrauen.',
   'Edit habit': 'Gewohnheit bearbeiten', 'Edit task': 'Aufgabe bearbeiten', 'Daily goal': 'Tagesziel', Once: 'Einmal', Times: 'Mal',
   'Move up': 'Nach oben', 'Move down': 'Nach unten', 'Delete habit': 'Gewohnheit löschen', 'Delete task': 'Aufgabe löschen',
   'Energy it needs': 'Benötigte Energie', When: 'Wann', Anytime: 'Jederzeit', Tomorrow: 'Morgen', Weekend: 'Wochenende', 'Next week': 'Nächste Woche',
@@ -297,6 +315,7 @@ export const DE: Record<string, string> = {
 
 // Text built from numbers or names. {x} parts are translated on their own.
 export const DE_PATTERNS: [string, string][] = [
+  ['Cycle day {n}', 'Zyklustag {n}'], ['Log {n} more days to see your pattern.', 'Trage noch {n} Tage ein, um dein Muster zu sehen.'], ['Log 1 more day to see your pattern.', 'Trage noch 1 Tag ein, um dein Muster zu sehen.'],
   ['day {n}', 'Tag {n}'], ['period in about {n} days', 'Periode in etwa {n} Tagen'], ['period in {n} days', 'Periode in {n} Tagen'], ['period in 1 day', 'Periode in 1 Tag'],
   ['period due today', 'Periode heute fällig'], ['period tomorrow', 'Periode morgen'], ['any day now', 'jeden Tag'], ['predictions paused', 'Prognosen pausiert'], ['1 day late', '1 Tag zu spät'],
   ['Log {m} {d}', 'Eintragen am {d}. {m}'],
@@ -343,10 +362,11 @@ export const DE_PATTERNS: [string, string][] = [
   ['Always {n}', 'Immer {n}'], ['{n} picks', '{n} Tipps'],
   ['{d} {m} · cycle day {n}', '{d}. {m} · Zyklustag {n}'], ['{m} · cycle day {n}', '{m} · Zyklustag {n}'],
   ['Editing {x}', 'Bearbeiten: {x}'], ['{n} min logged today', 'Heute {n} Min. eingetragen'], ['{n} min · Bloom workout', '{n} Min. · Bloom-Workout'],
-  ['Remove {x}', '{x} entfernen'], ['{a} – {b} {m}', '{a}.–{b}. {m}'], ['Save · {t}', 'Speichern · {t}'], ['{x} time, {t}', '{x}: Uhrzeit {t}'],
+  ['Remove {x}', '{x} entfernen'], ['{n} days · learned from your logs', '{n} Tage · aus deinen Einträgen gelernt'], ['Add a task or see all {n}', 'Aufgabe hinzufügen oder alle {n} ansehen'],
+  ['about {n} days before your period.', 'etwa {n} Tage vor der Periode.'], ['about 1 day before your period.', 'etwa 1 Tag vor der Periode.'], ['around days {a} of your cycle.', 'rund um die Tage {a} deines Zyklus.'], ['Seen in {n} cycles', 'In {n} Zyklen gesehen'], ['{a} – {b} {m}', '{a}.–{b}. {m}'], ['Save · {t}', 'Speichern · {t}'], ['{x} time, {t}', '{x}: Uhrzeit {t}'],
   ['{n} glasses', '{n} Gläser'], ['{n} times', '{n} Mal'], ['1 glass', '1 Glas'], ['1 time', '1 Mal'],
   ['1 task cleared', '1 Aufgabe gelöscht'], ['{n} tasks cleared', '{n} Aufgaben gelöscht'],
-  ['“{x}” deleted', '„{x}“ gelöscht'], ['“{x}” removed', '„{x}“ entfernt'],
+  ['“{raw}” deleted', '„{raw}“ gelöscht'], ['“{raw}” removed', '„{raw}“ entfernt'],
   ['{a} · {rest}', '{a} · {rest}'], // generic: translate each part (keep last)
 ];
 

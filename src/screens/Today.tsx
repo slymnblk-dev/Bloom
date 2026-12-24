@@ -8,6 +8,7 @@ import { Text } from '@/ui/Text';
 import { F, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 import { longDay } from '@/lib/dates';
+import { initial } from '@/lib/name';
 import { AREA_LABEL, Area, areaList } from '@/lib/areas';
 import { Icon, IconName } from '@/ui/Icon';
 import { Rise, Tap } from '@/ui/motion';
@@ -30,14 +31,14 @@ export default function Today() {
     <View style={{ flex: 1, backgroundColor: t.bg }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         <Rise delay={0} style={[st.header, { paddingTop: Math.max(54, insets.top + 10) }]}>
-          <View style={{ gap: 2 }}>
+          <View style={{ gap: 2, flex: 1 }}>
             <Text style={[st.caption, { color: t.muted }]}>{longDay(s.today)}</Text>
-            <Text style={[st.greet, { color: t.ink }]}>
-              {s.name ? 'Hello, ' : 'Hello '}<Text style={st.greetName}>{s.name || 'there'}</Text>
+            <Text numberOfLines={2} style={[st.greet, { color: t.ink }]}>
+              {s.name.trim() ? 'Hello, ' : 'Hello '}<Text raw={!!s.name.trim()} style={st.greetName}>{s.name.trim() || 'there'}</Text>
             </Text>
           </View>
           <Tap accessibilityRole="link" accessibilityLabel="Me: profile and settings" onPress={() => router.push('/profile')} style={[st.avatar, { backgroundColor: t.tintLut }]}>
-            <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onTintLut }}>{s.name ? s.name.slice(0, 1).toUpperCase() : '·'}</Text>
+            <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onTintLut }}>{initial(s.name)}</Text>
           </Tap>
         </Rise>
         <Rise delay={50}>
@@ -85,7 +86,7 @@ function AreaChips({ areas, active, onPick }: { areas: Area[]; active: Area; onP
 }
 
 const st = StyleSheet.create({
-  header: { paddingHorizontal: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  header: { paddingHorizontal: 24, gap: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   caption: { fontSize: 13, fontFamily: F[600] },
   greet: { fontSize: 28, fontFamily: F[700], letterSpacing: -0.56, lineHeight: 30.8 },
   greetName: { fontFamily: F.serifItalic, fontSize: 36, lineHeight: 39.6 },

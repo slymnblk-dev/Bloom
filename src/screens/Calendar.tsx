@@ -1,7 +1,7 @@
 // Calendar: matches prototype boards Calendar / CalendarDark (simplified:
 // month + one card for the picked day).
 import React, { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, TextInput } from '@/ui/Text';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,13 +12,13 @@ import { stageRules } from '@/lib/lifeStage';
 import { MONTHS, daysInMonth, diffDays, monthKey, parts, shortDay, weekdayMon } from '@/lib/dates';
 import { phaseOnDate } from '@/lib/phaseOnDate';
 import { PHASE_SHORT, periodChip } from '@/lib/content';
-import { Icon } from '@/ui/Icon';
+import { Icon, IconName } from '@/ui/Icon';
 import { Rise, Tap } from '@/ui/motion';
-import { IconName } from '@/ui/Icon';
 import { habitsOn, mealOn, moveOn } from '@/lib/daySummary';
 import { pickDay } from '@/state/useDay';
 import { ActivitySheet } from '@/ui/ActivitySheet';
 import { useUndo } from '@/ui/Undo';
+import { getLang } from '@/i18n';
 
 export default function Calendar() {
   const t = useTheme();
@@ -69,6 +69,8 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1, backgroundColor: t.bg }}>
+      {/* The note is near the bottom: keep it above the keyboard. */}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
         <Rise delay={0} style={[st.head, { paddingTop: Math.max(54, insets.top + 10) }]}>
           <Text style={{ fontFamily: F.serifItalic, fontSize: 42, lineHeight: 42, color: t.ink }}>
@@ -166,6 +168,7 @@ export default function Calendar() {
           {!future && <ThatDay day={sel} onMove={() => setActivity(true)} />}
         </Rise>
       </ScrollView>
+      </KeyboardAvoidingView>
       {activity && <ActivitySheet day={sel} onClose={() => setActivity(false)} />}
     </View>
   );
@@ -176,6 +179,7 @@ function ThatDay({ day, onMove }: { day: string; onMove: () => void }) {
   const t = useTheme();
   const { s } = useStore();
   const isToday = day === s.today;
+  const narrow = useWindowDimensions().width < (getLang() === 'de' ? 385 : 350); // one tile per row, so nothing is cut off
   const open = (pathname: '/habits' | '/skin-diary' | '/food') => router.push(isToday ? pathname : { pathname, params: { date: day } });
   const h = habitsOn(s, day), mv = moveOn(s, day), f = mealOn(s, day);
   const tiles: [string, string, IconName, string, string, () => void][] = [];
@@ -189,7 +193,7 @@ function ThatDay({ day, onMove }: { day: string; onMove: () => void }) {
       <Text style={{ fontSize: 12, fontFamily: F[700], color: t.panelLabel }}>{isToday ? 'Today' : 'That day'}</Text>
       <View style={st.tiles}>
         {tiles.map(([title, sub, icon, bg, ink, fn]) => (
-          <Tap key={title} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} onPress={fn} style={[st.tile, { backgroundColor: t.card, borderColor: t.panelLine }]}>
+          <Tap key={title} accessibilityRole="button" accessibilityLabel={`${title}, ${sub}`} onPress={fn} style={[st.tile, narrow && { flexBasis: '100%' }, { backgroundColor: t.card, borderColor: t.panelLine }]}>
             <View style={[st.tIcon, { backgroundColor: bg }]}><Icon name={icon} size={16} color={ink} /></View>
             <View style={{ flex: 1, gap: 1 }}>
               <Text style={{ fontSize: 14, fontFamily: F[800], color: t.ink }}>{title}</Text>

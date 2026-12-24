@@ -10,13 +10,12 @@ import Animated from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { F, useTheme } from '@/theme/theme';
 import { emptyLog, useStore } from '@/state/store';
-import { PeriodMode, cycleInfo, defaultMode } from '@/lib/cycle';
+import { PeriodMode, applyPeriodLog, defaultMode, recentStart } from '@/lib/cycle';
 import { shortDay } from '@/lib/dates';
 import { getLang } from '@/i18n';
 import { Icon, MoodFace } from '@/ui/Icon';
 import { Breathe, Rise, Tap, usePop } from '@/ui/motion';
 
-const MODES = ['Period started', 'Period ended', 'No period'];
 const FLOWS: [string, number, boolean][] = [['Spotting', 1, true], ['Light', 1, false], ['Medium', 2, false], ['Heavy', 3, false]];
 const SYMPTOMS = ['Cramps', 'Headache', 'Bloating', 'Tired', 'Tender breasts', 'Cravings'];
 const SKIN = ['Glowing', 'Oily', 'Dry', 'Breakout', 'Sensitive'];
@@ -28,6 +27,13 @@ const DONE: Record<PeriodMode, [string, string]> = {
   1: ['Period ended.', 'Nice. Your cycle length and predictions just updated.'],
   2: ['Saved for today.', 'Your log helps us learn your rhythm.'],
 };
+/** The words after saving: always what really happened, also for past days. */
+function doneText(mode: PeriodMode, isToday: boolean, ongoing: boolean, noStart: boolean): [string, string] {
+  if (noStart) return ['Saved.', 'There is no period to end yet. Log its first day in the Calendar.'];
+  if (mode === 2 || (mode === 0 && ongoing)) return [isToday ? DONE[2][0] : 'Saved.', DONE[2][1]];
+  if (mode === 0 && !isToday) return ['Period start saved.', DONE[0][1]];
+  return DONE[mode];
+}
 
 export default function LogPeriod() {
   const t = useTheme();
@@ -41,23 +47,30 @@ export default function LogPeriod() {
   // German puts the verb last: "Heute eintragen".
   const title = getLang() === 'de' ? ['', isToday ? 'Heute' : when, ' eintragen'] : ['Log ', when, ''];
   const existing = s.logs[date] ?? emptyLog();
-  const [mode, setMode] = useState<PeriodMode>(() => defaultMode(cycleInfo(s.cycle, date), s.cycle, date));
-  const [flow, setFlow] = useState(existing.flow ?? 2);
+  const [mode, setMode] = useState<PeriodMode>(() => defaultMode(s.cycle, date));
+  // While a logged period is running, the first choice is about today, not a new start.
+  const near = recentStart(s.cycle, date);
+  const ongoing = !!near && near !== date;
+  // On later period days nothing is picked for her: a mood log must not invent a flow.
+  const [flow, setFlow] = useState<number | undefined>(existing.flow ?? (ongoing ? undefined : 2));
+  const modes = [ongoing ? 'On my period' : 'Period started', 'Period ended', 'No period'];
   const [sym, setSym] = useState<string[]>(existing.symptoms);
   const [skin, setSkin] = useState<string[]>(existing.skin);
   const [mood, setMood] = useState(existing.mood ?? -1);
   const [energy, setEnergy] = useState(existing.tracked.Energy);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<[string, string] | null>(null);
   const top = Math.max(54, insets.top + 10);
   const bottom = Math.max(30, insets.bottom + 10);
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   const save = () => {
+    const noStart = mode === 1 && applyPeriodLog(s.cycle, date, 1) === s.cycle;
     dispatch({ type: 'savePeriod', date, mode, flow, symptoms: sym, skin });
-    if (mood !== -1 && mood !== existing.mood) dispatch({ type: 'mood', date, mood });
+    const picked = mood === -1 ? undefined : mood;
+    if (picked !== existing.mood) dispatch({ type: 'mood', date, mood: picked }); // un-picking clears it
     if (energy !== existing.tracked.Energy) dispatch({ type: 'track', date, key: 'Energy' });
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setSaved(true);
+    setSaved(doneText(mode, isToday, ongoing, noStart));
   };
 
   if (saved) {
@@ -76,8 +89,8 @@ export default function LogPeriod() {
               </Svg>
             </Breathe>
           </Rise>
-          <Rise delay={50}><Text style={{ fontFamily: F.serif, fontSize: 38, lineHeight: 39.9, color: t.ink, textAlign: 'center' }}>{isToday ? DONE[mode][0] : mode === 0 ? 'Period start saved.' : DONE[mode][0]}</Text></Rise>
-          <Rise delay={100}><Text style={{ fontSize: 15, fontFamily: F[600], color: t.muted, lineHeight: 21.75, textAlign: 'center' }}>{DONE[mode][1]}</Text></Rise>
+          <Rise delay={50}><Text style={{ fontFamily: F.serif, fontSize: 38, lineHeight: 39.9, color: t.ink, textAlign: 'center' }}>{saved[0]}</Text></Rise>
+          <Rise delay={100}><Text style={{ fontSize: 15, fontFamily: F[600], color: t.muted, lineHeight: 21.75, textAlign: 'center' }}>{saved[1]}</Text></Rise>
         </View>
         <Tap accessibilityRole="link" onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={[st.cta, { bottom, backgroundColor: t.action }]}>
           <Text style={{ fontSize: 16, fontFamily: F[800], color: t.onAction }}>{isToday ? 'Back to today' : 'Back'}</Text>
@@ -100,7 +113,7 @@ export default function LogPeriod() {
         <Text accessibilityRole="header" style={{ fontFamily: F.serif, fontSize: 36, lineHeight: 37.8, color: t.ink }}>{title[0]}<Text style={{ fontFamily: F.serifItalic }}>{title[1]}</Text>{title[2]}</Text>
       </Rise>
       <Rise delay={100} style={[st.seg, { backgroundColor: t.card, borderColor: t.line }]}>
-        {MODES.map((label, k) => {
+        {modes.map((label, k) => {
           const on = mode === k;
           return (
             <Tap key={label} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => setMode(k as PeriodMode)} style={[st.segBtn, { backgroundColor: on ? (k === 2 ? t.action : t.periodStrong) : 'transparent' }]}>
@@ -114,7 +127,7 @@ export default function LogPeriod() {
           <Text style={[LABEL, { color: t.muted }]}>Flow</Text>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             {FLOWS.map(([label, n, faint], k) => (
-              <FlowTile key={label} label={label} drops={n} faint={faint} on={flow === k} onPress={() => setFlow(k)} />
+              <FlowTile key={label} label={label} drops={n} faint={faint} on={flow === k} onPress={() => setFlow(flow === k && ongoing ? undefined : k)} />
             ))}
           </View>
         </Rise>

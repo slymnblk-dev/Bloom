@@ -7,8 +7,9 @@ import { F, useTheme } from '@/theme/theme';
 import { useStore } from '@/state/store';
 import { cycleInfo } from '@/lib/cycle';
 import { ISODate, MONTHS, WEEKDAYS, parts } from '@/lib/dates';
-import { FLAME, HABIT_PATH, Habit, goalOf, isDone, isGentle, monthCells, streak, titleOf, weekOf } from '@/lib/habits';
+import { FLAME, HABIT_PATH, Habit, goalOf, isDefaultHabit, isDone, isGentle, monthCells, streak, titleOf, weekOf } from '@/lib/habits';
 import { PHASE_SHORT } from '@/lib/content';
+import { gentleOn } from '@/lib/lifeStage';
 import { Text } from '@/ui/Text';
 import { Tap } from '@/ui/motion';
 import { Icon, PathIcon } from '@/ui/Icon';
@@ -79,10 +80,10 @@ function HabitCard({ h, days, month }: { h: Habit; days: (ISODate | null)[]; mon
   const tints = useTints();
   const { s } = useStore();
   const tn = { lut: tints.lut, foll: tints.move, ov: tints.eat, period: tints.skin }[h.tint];
-  const gentle = isGentle(s.gentle, s.cycle, s.today);
+  const gentle = isGentle(gentleOn(s), s.cycle, s.today);
   const goal = goalOf(h, gentle);
   const v = s.habitLog[s.today]?.[h.id] ?? 0;
-  const n = streak(h, s.habitLog, s.today, s.gentle, s.cycle);
+  const n = streak(h, s.habitLog, s.today, gentleOn(s), s.cycle);
   const count = goal > 1 && v < goal ? ` · ${v}/${goal}` : '';
   const size = month ? 30 : 34;
   const rows: (ISODate | null)[][] = [];
@@ -92,7 +93,7 @@ function HabitCard({ h, days, month }: { h: Habit; days: (ISODate | null)[]; mon
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={[g.ic, { backgroundColor: tn.bg }]}><PathIcon d={HABIT_PATH[h.icon]} size={18} color={tn.chip} /></View>
         <View style={{ flex: 1, gap: 1 }}>
-          <Text style={{ fontSize: 15, lineHeight: 18, fontFamily: F[800], color: t.ink }}>{titleOf(h, gentle)}</Text>
+          <Text raw={!isDefaultHabit(h)} style={{ fontSize: 15, lineHeight: 18, fontFamily: F[800], color: t.ink }}>{titleOf(h, gentle)}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <PathIcon d={FLAME} size={12} color="#E07A4F" width={2} />
             <Text style={{ fontSize: 12, fontFamily: F[700], color: t.muted }}>{`${n ? `${n}-day streak` : 'New · start today'}${count}`}</Text>
@@ -115,7 +116,7 @@ function Cell({ h, day, size, radius }: { h: Habit; day: ISODate; size: number; 
   const { s, dispatch } = useStore();
   const future = day > s.today;
   const isToday = day === s.today;
-  const gentle = isGentle(s.gentle, s.cycle, day);
+  const gentle = isGentle(gentleOn(s), s.cycle, day);
   const goal = goalOf(h, gentle);
   const v = s.habitLog[day]?.[h.id] ?? 0;
   const on = !future && isDone(h, s.habitLog, day, gentle);
@@ -126,7 +127,7 @@ function Cell({ h, day, size, radius }: { h: Habit; day: ISODate; size: number; 
   const ring = isToday ? { boxShadow: `0 0 0 2px ${t.card}, 0 0 0 3.5px ${t.ink}` } : null;
   return (
     <Tap accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: future }} disabled={future}
-      accessibilityLabel={`${titleOf(h, isGentle(s.gentle, s.cycle, s.today))}, ${WEEKDAYS[p.wd]} ${p.d} ${MONTHS[p.m]}`}
+      accessibilityLabel={`${titleOf(h, isGentle(gentleOn(s), s.cycle, s.today))}, ${WEEKDAYS[p.wd]} ${p.d} ${MONTHS[p.m]}`}
       onPress={tap} style={[{ width: size, height: size, borderRadius: radius, alignItems: 'center', justifyContent: 'center' }, look, ring]}>
       {isToday && on && <Icon name="check" size={Math.floor(size / 2)} color="#2B1B26" width={3} />}
     </Tap>

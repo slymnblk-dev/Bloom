@@ -25,6 +25,8 @@ function useFinish() {
   const { s, dispatch } = useStore();
   return async () => {
     dispatch({ type: 'finishOnboarding' });
+    // Close every onboarding step first, so the phone's back button can't return to them.
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/');
     // Ask once here, so reminders she turned on can really arrive.
     // If she says no, switch them off so Profile tells the truth.
@@ -210,12 +212,13 @@ export const LIFE: [string, string, string][] = [
 
 export function Body() {
   const t = useTheme();
+  const { top } = useTop();
   const { s, dispatch } = useStore();
   const fade = useFade(s.lifeStage);
   return (
     <Screen>
       {s.onboarded ? (
-        <View style={{ paddingTop: useTop().top, paddingHorizontal: 20 }}><BackBtn onPress={() => goBack('/profile')} /></View>
+        <View style={{ paddingTop: top, paddingHorizontal: 20 }}><BackBtn onPress={() => goBack('/profile')} /></View>
       ) : <Steps step={3} back="/avatar" />}
       <Rise delay={50} style={{ paddingTop: 24, paddingHorizontal: 24, gap: 8 }}>
         <Text accessibilityRole="header" style={[H1(36), { color: t.ink }]}>Which fits you <Text style={{ fontFamily: F.serifItalic }}>right now?</Text></Text>
@@ -368,7 +371,7 @@ export function Privacy() {
             {i > 0 && <View style={{ height: 1, backgroundColor: t.line }} />}
             <View style={{ flexDirection: 'row', gap: 14, alignItems: 'center', paddingVertical: 12 }}>
               <View style={[st.icon44, { backgroundColor: bg }]}><PathIcon d={d} color={ink} /></View>
-              <View style={{ gap: 2 }}>
+              <View style={{ gap: 2, flex: 1 }}>
                 <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink }}>{a}</Text>
                 <Text style={{ fontSize: 13, fontFamily: F[600], color: t.muted }}>{b}</Text>
               </View>
@@ -379,7 +382,7 @@ export function Privacy() {
       <Rise delay={200}>
         <Tap accessibilityRole="switch" accessibilityState={{ checked: s.backup }} onPress={() => dispatch({ type: 'patch', patch: { backup: !s.backup } })}
           style={[st.toggleRow, { minHeight: 64, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }]}>
-          <View style={{ gap: 2 }}>
+          <View style={{ gap: 2, flex: 1 }}>
             <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink }}>Encrypted backup</Text>
             <Text style={{ fontSize: 12, fontFamily: F[600], color: t.muted }}>Optional · keeps data if you lose your phone</Text>
           </View>
@@ -431,7 +434,7 @@ const PLANS: ['yearly' | 'monthly', string, string, string, boolean][] = [['year
 
 export function Paywall() {
   const t = useTheme();
-  const { s, dispatch } = useStore();
+  const { dispatch } = useStore();
   const { top } = useTop();
   const finish = useFinish();
   const [plan, setPlan] = useState<'yearly' | 'monthly'>('yearly');
@@ -506,7 +509,7 @@ const st = StyleSheet.create({
   datePill: { width: PILL, height: 84, borderRadius: 29, alignItems: 'center', justifyContent: 'center', gap: 2 },
   lenCard: { marginTop: 14, marginHorizontal: 16, borderWidth: 1, borderRadius: 28, padding: 18, gap: 12 },
   step: { width: 48, height: 48, borderRadius: 24, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  toggleRow: { marginTop: 12, marginHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
+  toggleRow: { gap: 12, marginTop: 12, marginHorizontal: 16, borderRadius: 20, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
   listCard: { marginTop: 14, marginHorizontal: 16, borderWidth: 1, borderRadius: 28, paddingVertical: 6, paddingHorizontal: 16 },
   icon44: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   plan: { flex: 1, minHeight: 106, borderRadius: 22, padding: 14, justifyContent: 'flex-end', gap: 4 },

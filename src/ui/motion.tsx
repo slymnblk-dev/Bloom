@@ -4,6 +4,8 @@ import React, { useEffect } from 'react';
 import { Pressable, PressableProps, StyleProp, ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 
+import { trLabel } from '@/i18n';
+
 export const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
 
 /** Content rises 14px and fades in. Stagger with `delay`. */
@@ -30,6 +32,7 @@ export function Tap({ style, children, ...rest }: Omit<PressableProps, 'style'> 
   return (
     <APressable
       {...rest}
+      accessibilityLabel={rest.accessibilityLabel && trLabel(rest.accessibilityLabel)}
       style={[style, a]}
       onPressIn={(e) => { if (!reduce) s.value = withTiming(0.96, { duration: 220, easing: EASE }); rest.onPressIn?.(e); }}
       onPressOut={(e) => { s.value = withTiming(1, { duration: 220, easing: EASE }); rest.onPressOut?.(e); }}
