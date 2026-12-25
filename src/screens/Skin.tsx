@@ -11,7 +11,7 @@ import { NOTES, Product, RATES, SkinEntry, TIP_LABEL, TipKey, ZONES, shelfFilter
 import { Icon, PathIcon } from '@/ui/Icon';
 import { AvatarFace } from '@/ui/Avatar';
 import { BarSeg, Rise, Tap, usePop } from '@/ui/motion';
-import { Bottom, Cta, LinkBtn, Page, Switch, goBack, useTop } from '@/ui/Onboard';
+import { Bottom, Cta, LinkBtn, Page, goBack, useTop } from '@/ui/Onboard';
 import { DangerBtn, Field, Seg, Sheet } from '@/ui/Sheet';
 import { isSample } from '@/lib/habits';
 import { useDay } from '@/state/useDay';
@@ -198,7 +198,7 @@ function Zone({ label, x, y, on, onPress }: { label: string; x: number; y: numbe
 // ---- Skin pattern ----------------------------------------------------------------------
 export function SkinPattern() {
   const t = useTheme();
-  const { s, dispatch } = useStore();
+  const { s } = useStore();
   const p = skinPattern(s.cycle, s.skin);
   const L = p.bars.length;
   const pl = s.cycle.settings.periodLength;
@@ -230,15 +230,6 @@ export function SkinPattern() {
       <Rise delay={150} style={{ marginTop: 12, marginHorizontal: 16, gap: 8 }}>
         {p.oilyFrom != null && <Insight d={P.drop} bg={t.tintOv} ink={t.onTintOv} a={`Oily skin starts around day ${p.oilyFrom}`} b={p.oilyCycles > 2 ? `Seen in ${p.oilyCycles} cycles` : p.oilyCycles === 2 ? 'Seen in both cycles' : 'Seen in 1 cycle so far'} />}
         {p.best && <Insight d={P.sun} bg={t.tintFoll} ink={t.onTintFoll} a={`Your best skin days: ${p.best[0]}–${p.best[1]}`} b={phaseWord[p.bestPhase ?? 'ovulation']} />}
-      </Rise>
-      <Rise delay={200}>
-        <Tap accessibilityRole="switch" accessibilityState={{ checked: s.shareAnon }} onPress={() => dispatch({ type: 'shareAnon', on: !s.shareAnon })} style={[st.share, { borderColor: t.line, backgroundColor: t.panel }]}>
-          <View style={{ gap: 2, flexShrink: 1 }}>
-            <Text style={{ fontSize: 14, fontFamily: F[800], color: t.onTintLut }}>Help improve forecasts</Text>
-            <Text style={{ fontSize: 12, fontFamily: F[600], lineHeight: 16.2, color: t.onTintLut }}>Share anonymously. No photos, no names. Change anytime.</Text>
-          </View>
-          <Switch on={s.shareAnon} trackOff={t.line} trackOn={t.action} knobOff={t.dark ? t.muted : '#FFFFFF'} knobOn={t.accent} />
-        </Tap>
       </Rise>
       <Text style={{ paddingTop: 10, paddingHorizontal: 28, fontSize: 11, fontFamily: F[600], color: t.muted, lineHeight: 15.4 }}>Patterns, not a diagnosis. See a dermatologist for painful or lasting acne.</Text>
     </Page>

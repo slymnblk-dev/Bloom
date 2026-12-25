@@ -341,7 +341,6 @@ export function Setup() {
 // ---- Privacy (5/5) -----------------------------------------------------------
 export function Privacy() {
   const t = useTheme();
-  const { s, dispatch } = useStore();
   const rows: [string, string, string, string, string][] = [
     [EXTRA.lock, 'Kept on your phone', 'Nothing leaves it unless you allow it', t.tintLut, t.onTintLut],
     [EXTRA.eyeOff, 'Never sold, no ads', 'Not shared with anyone for money', t.tintPeriod, t.onTintPeriod],
@@ -379,16 +378,6 @@ export function Privacy() {
           </View>
         ))}
       </Rise>
-      <Rise delay={200}>
-        <Tap accessibilityRole="switch" accessibilityState={{ checked: s.backup }} onPress={() => dispatch({ type: 'patch', patch: { backup: !s.backup } })}
-          style={[st.toggleRow, { minHeight: 64, backgroundColor: t.card, borderWidth: 1, borderColor: t.line }]}>
-          <View style={{ gap: 2, flex: 1 }}>
-            <Text style={{ fontSize: 15, fontFamily: F[800], color: t.ink }}>Encrypted backup</Text>
-            <Text style={{ fontSize: 12, fontFamily: F[600], color: t.muted }}>Optional · keeps data if you lose your phone</Text>
-          </View>
-          <Switch on={s.backup} trackOff={t.line} trackOn={t.action} knobOff={t.dark ? t.muted : '#FFFFFF'} knobOn={t.accent} />
-        </Tap>
-      </Rise>
       <Bottom gap={4}>
         <Cta label="I agree, let’s start" arrow={false} onPress={() => router.push('/paywall')} />
         <LinkBtn label="Read the full privacy policy" height={44} underline onPress={() => router.push('/policy')} />
@@ -403,7 +392,7 @@ export function Policy() {
   const { top } = useTop();
   const items: [string, string][] = [
     ['What we collect', 'Your cycle dates, daily logs and notes. Only what you enter.'],
-    ['Where it lives', 'On your phone. With backup on, an encrypted copy is stored so you can restore it.'],
+    ['Where it lives', 'On your phone, encrypted. Nothing is uploaded.'],
     ['Who sees it', 'Only you. We never sell it or use it for ads.'],
     ['Your control', 'Export or delete everything anytime in Profile.'],
   ];

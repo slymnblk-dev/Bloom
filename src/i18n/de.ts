@@ -253,6 +253,7 @@ export const DE: Record<string, string> = {
   Minutes: 'Minuten', 'Add activity': 'Aktivität hinzufügen', 'Workout removed': 'Workout entfernt', 'Activity removed': 'Aktivität entfernt',
   'Log your own activity': 'Eigene Aktivität eintragen', 'Walk, run, yoga, gym…': 'Spaziergang, Laufen, Yoga, Fitness…', Logged: 'Eingetragen', 'Not logged': 'Nicht eingetragen', 'Nothing yet': 'Noch nichts',
   'Restoring from an encrypted backup arrives together with the backup feature.': 'Die Wiederherstellung kommt zusammen mit dem verschlüsselten Backup.',
+  'On your phone, encrypted. Nothing is uploaded.': 'Auf deinem Handy, verschlüsselt. Nichts wird hochgeladen.',
   'On my period': 'Periode läuft', 'Saved.': 'Gespeichert.', 'There is no period to end yet. Log its first day in the Calendar.': 'Es gibt noch keine Periode zum Beenden. Trage ihren ersten Tag im Kalender ein.',
   'Any day': 'Bald', 'Cycle paused': 'Zyklus pausiert', 'Task done': 'Aufgabe erledigt', 'Photo removed': 'Foto entfernt', 'Add one': 'Eins mehr',
   'One moment.': 'Einen Moment.', 'Your data is safe, but your phone could not open it just now.': 'Deine Daten sind sicher, aber dein Handy konnte sie gerade nicht öffnen.', 'Try again': 'Nochmal versuchen',

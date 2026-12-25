@@ -14,6 +14,7 @@ import type { Workout } from '@/lib/plans';
 import { tipKind, whyMove, workoutById, workoutsFor } from '@/lib/tips';
 import { insights } from '@/lib/insights';
 import { initial } from '@/lib/name';
+import { useScreenOn } from '@/lib/useScreenOn';
 import { Icon, PathIcon } from '@/ui/Icon';
 import { Breathe, Float, GrowX, Rise, Tap, usePop } from '@/ui/motion';
 import { Cta, useTop } from '@/ui/Onboard';
@@ -122,6 +123,7 @@ export function Player() {
   const [done, setDone] = useState(false);
   const ref = useRef({ i, left, paused, done });
   ref.current = { i, left, paused, done };
+  useScreenOn(!paused && !done);
   const go = (step: number) => {
     const j = ref.current.i + step;
     if (j < 0) return;
